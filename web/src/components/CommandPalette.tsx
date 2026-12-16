@@ -165,7 +165,7 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/45 dark:bg-black/65 pt-[14vh] p-4 backdrop-blur-[3px]"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-[#151827]/45 dark:bg-black/65 pt-[12vh] p-4 backdrop-blur-[3px]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -223,7 +223,7 @@ export function CommandPalette({
                   </div>
                 </div>
                 {idx === selectedIndex && (
-                  <CornerDownLeft className="h-3.5 w-3.5 shrink-0 text-indigo-500" />
+                  <CornerDownLeft className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
                 )}
               </button>
             ))

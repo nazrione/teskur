@@ -14,18 +14,18 @@ export function Button({
   return (
     <button
       className={cn(
-        'inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 disabled:pointer-events-none disabled:opacity-45 cursor-pointer select-none',
+        'inline-flex items-center justify-center gap-[7px] rounded-[7px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40 disabled:pointer-events-none disabled:opacity-45 cursor-pointer select-none',
         variant === 'primary' &&
-          'bg-[var(--accent)] text-[var(--accent-foreground)] hover:bg-[var(--accent-hover)] shadow-xs border border-indigo-600/20 dark:border-indigo-400/20 active:scale-[0.99]',
+          'bg-[var(--accent)] text-[var(--accent-foreground)] hover:bg-[var(--accent-hover)] active:scale-[0.99]',
         variant === 'secondary' &&
-          'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-muted)] hover:border-[var(--border-strong)] shadow-2xs',
+          'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)]',
         variant === 'ghost' &&
           'text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]',
         variant === 'danger' &&
           'border border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20',
-        size === 'xs' && 'h-6 px-2 text-[11px] rounded-md',
-        size === 'sm' && 'h-7 px-2.5 text-xs',
-        size === 'md' && 'h-8 px-3.5 text-xs',
+        size === 'xs' && 'h-[30px] px-2.5 text-xs',
+        size === 'sm' && 'h-[34px] px-[10px] text-xs',
+        size === 'md' && 'h-[38px] px-3.5 text-xs',
         className,
       )}
       {...props}
@@ -37,7 +37,7 @@ export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInp
   return (
     <input
       className={cn(
-        'h-7 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--accent)] focus:bg-[var(--bg-surface)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20',
+        'h-[34px] w-full rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20',
         className,
       )}
       {...props}
@@ -68,7 +68,7 @@ export function Checkbox({
         className={cn(
           'flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] border transition-all duration-150',
           checked
-            ? 'border-[var(--accent)] bg-[var(--accent)] text-white shadow-2xs'
+            ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]'
             : 'border-[var(--border-strong)] bg-[var(--bg-surface)] group-hover:border-[var(--accent)]',
         )}
       >
@@ -135,15 +135,15 @@ export function CustomSelect<T extends string = string>({
         disabled={disabled}
         onClick={() => !disabled && setOpen((v) => !v)}
         className={cn(
-          'flex w-full items-center justify-between gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)] focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-indigo-500/20 cursor-pointer disabled:opacity-50 disabled:pointer-events-none',
-          compact ? 'h-6 px-2 text-[11px]' : 'h-7 px-2.5',
+          'flex w-full items-center justify-between gap-1.5 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 cursor-pointer disabled:opacity-50 disabled:pointer-events-none',
+          compact ? 'h-7 px-2 text-xs' : 'h-[34px] px-2.5',
           selected?.colorClass,
         )}
       >
         <span className="truncate font-medium">{selected ? selected.label : placeholder}</span>
         <ChevronDown
           className={cn(
-            'h-3 w-3 shrink-0 opacity-60 transition-transform duration-150',
+            'h-3 w-3 shrink-0 text-[var(--text-muted)] transition-transform duration-150',
             open && 'rotate-180',
           )}
         />
@@ -153,7 +153,7 @@ export function CustomSelect<T extends string = string>({
         <div
           style={{ boxShadow: 'var(--shadow-popover)' }}
           className={cn(
-            'absolute z-50 mt-1 min-w-[150px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 backdrop-blur-md',
+            'absolute z-50 mt-1 min-w-[160px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 backdrop-blur-md',
             menuAlign === 'right' ? 'right-0' : 'left-0',
           )}
         >
@@ -214,7 +214,7 @@ export function Modal({
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 dark:bg-black/65 p-4 backdrop-blur-[3px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#151827]/45 dark:bg-black/65 p-4 backdrop-blur-[3px]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -226,7 +226,7 @@ export function Modal({
           maxWidth,
         )}
       >
-        <div className="flex items-start justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-5 py-3.5">
+        <div className="flex items-start justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-chrome)] px-5 py-3.5">
           <div>
             <h2 className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
               {title}
@@ -235,7 +235,7 @@ export function Modal({
               <p className="text-xs text-[var(--text-muted)] mt-0.5 leading-relaxed">{subtitle}</p>
             )}
           </div>
-          <Button variant="ghost" size="xs" onClick={onClose} aria-label="Close" className="mt-0.5">
+          <Button variant="ghost" size="xs" onClick={onClose} aria-label="Close" className="mt-0.5 w-7 px-0">
             <X className="h-3.5 w-3.5" />
           </Button>
         </div>
@@ -260,7 +260,7 @@ export function ToastContainer({
 }) {
   if (toasts.length === 0) return null;
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none">
+    <div className="fixed bottom-10 right-4 z-50 flex flex-col gap-2 pointer-events-none">
       {toasts.map((t) => (
         <div
           key={t.id}
@@ -270,7 +270,7 @@ export function ToastContainer({
             t.tone === 'error'
               ? 'border-rose-500/30 bg-rose-50 dark:bg-rose-950/90 text-rose-700 dark:text-rose-200'
               : t.tone === 'success'
-                ? 'border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/90 text-emerald-700 dark:text-emerald-200'
+                ? 'border-[#087957]/25 dark:border-[#75DBB0]/25 bg-[#E3F3EB] dark:bg-[#1F3833] text-[#087957] dark:text-[#75DBB0]'
                 : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)]',
           )}
         >

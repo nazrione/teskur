@@ -7,7 +7,7 @@ export function cn(...inputs: ClassValue[]) {
 
 export function getMethodColor(method: string, protocol?: string): string {
   if (protocol === 'graphql') {
-    return 'text-violet-700 dark:text-violet-300 bg-violet-500/10 border-violet-500/25';
+    return 'text-[#4A3ACB] dark:text-[#B5A9FF] bg-[#EBE8FA] dark:bg-[#2C2548] border-[#DFE2EB] dark:border-[#2C3040]';
   }
   if (protocol === 'websocket') {
     return 'text-cyan-700 dark:text-cyan-300 bg-cyan-500/10 border-cyan-500/25';
@@ -18,7 +18,7 @@ export function getMethodColor(method: string, protocol?: string): string {
 
   switch (method.toUpperCase()) {
     case 'GET':
-      return 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border-emerald-500/25';
+      return 'text-[#087957] dark:text-[#75DBB0] bg-[#E3F3EB] dark:bg-[#1F3833] border-[#087957]/20 dark:border-[#75DBB0]/20';
     case 'POST':
       return 'text-blue-700 dark:text-blue-300 bg-blue-500/10 border-blue-500/25';
     case 'PUT':
@@ -27,17 +27,17 @@ export function getMethodColor(method: string, protocol?: string): string {
     case 'DELETE':
       return 'text-rose-700 dark:text-rose-300 bg-rose-500/10 border-rose-500/25';
     default:
-      return 'text-slate-600 dark:text-slate-300 bg-slate-500/10 border-slate-500/25';
+      return 'text-[var(--text-secondary)] bg-[var(--bg-muted)] border-[var(--border-subtle)]';
   }
 }
 
 export function getMethodTextColor(method: string, protocol?: string): string {
-  if (protocol === 'graphql') return 'text-violet-600 dark:text-violet-400';
+  if (protocol === 'graphql') return 'text-[#4A3ACB] dark:text-[#B5A9FF]';
   if (protocol === 'websocket') return 'text-cyan-600 dark:text-cyan-400';
   if (protocol === 'sse') return 'text-teal-600 dark:text-teal-400';
   switch (method.toUpperCase()) {
     case 'GET':
-      return 'text-emerald-600 dark:text-emerald-400';
+      return 'text-[#087957] dark:text-[#75DBB0]';
     case 'POST':
       return 'text-blue-600 dark:text-blue-400';
     case 'PUT':
@@ -46,7 +46,7 @@ export function getMethodTextColor(method: string, protocol?: string): string {
     case 'DELETE':
       return 'text-rose-600 dark:text-rose-400';
     default:
-      return 'text-slate-600 dark:text-slate-400';
+      return 'text-[var(--text-secondary)]';
   }
 }
 
@@ -55,7 +55,7 @@ export function getStatusColor(status: number): string {
     return 'text-rose-700 dark:text-rose-300 bg-rose-500/12 border-rose-500/30';
   }
   if (status >= 200 && status < 300) {
-    return 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/12 border-emerald-500/30';
+    return 'text-[#087957] dark:text-[#75DBB0] bg-[#E3F3EB] dark:bg-[#1F3833] border-[#087957]/25 dark:border-[#75DBB0]/25';
   }
   if (status >= 300 && status < 400) {
     return 'text-sky-700 dark:text-sky-300 bg-sky-500/12 border-sky-500/30';

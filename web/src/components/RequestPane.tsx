@@ -135,108 +135,145 @@ export function RequestPane({
   };
 
   const isStreaming = request.protocol === 'websocket' || request.protocol === 'sse';
+  const statusValue = request.meta?.status ?? 'ready';
 
   return (
-    <div className="flex h-full flex-col bg-[var(--bg-surface)]">
-      {/* Request Header + Unified Command URL Bar */}
-      <div className="border-b border-[var(--border-subtle)] px-4 py-3 space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0 flex-1">
-            <input
-              value={request.name}
-              onChange={(e) => onChange({ ...request, name: e.target.value })}
-              className="bg-transparent text-[14px] font-semibold tracking-tight text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-indigo-500/25 rounded-md px-1.5 py-0.5 -ml-1.5 min-w-0 flex-1 max-w-md hover:bg-[var(--bg-subtle)]"
-              placeholder="Request Name"
-            />
-            {dirty && (
-              <span
-                className="inline-flex items-center gap-1 rounded-full bg-amber-500/12 px-2 py-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-400"
-                title="Unsaved changes (Cmd/Ctrl+S)"
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                Modified
+    <div className="@container flex h-full flex-col bg-[var(--bg-surface)] min-w-0">
+      {/* Request Builder Header + Unified Composer */}
+      <div className="px-4 sm:px-5 pt-3.5 pb-3 space-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-2.5">
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                REQUEST
               </span>
-            )}
-            <span
-              className={cn(
-                'rounded-full px-2 py-0.5 text-[10px] font-medium capitalize border',
-                (request.meta?.status ?? 'ready') === 'ready' &&
-                  'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-                request.meta?.status === 'wip' &&
-                  'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300',
-                request.meta?.status === 'deprecated' &&
-                  'border-slate-500/25 bg-slate-500/10 text-slate-500 line-through',
-              )}
-            >
-              {request.meta?.status ?? 'ready'}
-            </span>
+              <span
+                className={cn(
+                  'inline-flex items-center gap-1 rounded-[4px] px-1.5 py-[1px] text-[10px] font-semibold capitalize shrink-0',
+                  statusValue === 'ready' && 'bg-[var(--bg-ready)] text-[var(--text-ready)]',
+                  statusValue === 'wip' &&
+                    'bg-amber-500/12 text-amber-700 dark:text-amber-300',
+                  statusValue === 'deprecated' &&
+                    'bg-[var(--bg-muted)] text-[var(--text-muted)] line-through',
+                )}
+              >
+                <span
+                  className={cn(
+                    'h-1.5 w-1.5 rounded-full',
+                    statusValue === 'ready' && 'bg-[var(--text-ready)]',
+                    statusValue === 'wip' && 'bg-amber-500',
+                    statusValue === 'deprecated' && 'bg-[var(--text-muted)]',
+                  )}
+                />
+                {statusValue === 'ready'
+                  ? 'Ready'
+                  : statusValue === 'wip'
+                    ? 'WIP'
+                    : 'Deprecated'}
+              </span>
+            </div>
+
+            <div className="flex items-center min-w-0">
+              <div className="inline-grid items-center min-w-0 max-w-[340px] @[640px]:max-w-[440px] shrink -ml-1.5">
+                <span
+                  aria-hidden="true"
+                  className="col-start-1 row-start-1 invisible whitespace-pre truncate px-1.5 py-0.5 text-base sm:text-[18px] leading-6 font-semibold tracking-[-0.02em]"
+                >
+                  {request.name || 'Request Name'}
+                </span>
+                <input
+                  value={request.name}
+                  onChange={(e) => onChange({ ...request, name: e.target.value })}
+                  title={request.name}
+                  className="col-start-1 row-start-1 w-full min-w-[64px] bg-transparent text-base sm:text-[18px] leading-6 font-semibold tracking-[-0.02em] text-[var(--text-primary)] truncate focus:text-clip focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/25 rounded-md px-1.5 py-0.5 hover:bg-[var(--bg-chrome)]"
+                  placeholder="Request Name"
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <Button variant="ghost" size="xs" onClick={handleCopyCurl} title="Copy as cURL">
-              {copiedCurl ? (
-                <Check className="h-3 w-3 text-emerald-500" />
-              ) : (
-                <Copy className="h-3 w-3" />
-              )}
-              Copy cURL
-            </Button>
-            <Button
-              variant={dirty ? 'secondary' : 'ghost'}
-              size="sm"
-              onClick={onSave}
-              title="Save (Cmd/Ctrl+S)"
-            >
-              <Save className="h-3.5 w-3.5" />
-              Save
-              <kbd className="hidden sm:inline-block rounded bg-[var(--bg-muted)] px-1 font-mono text-[9px] text-[var(--text-muted)]">
-                ⌘S
-              </kbd>
-            </Button>
+          <div className="flex flex-col items-end gap-1 shrink-0">
+            {dirty && (
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-500/15 px-2 py-[1px] text-[10px] font-semibold text-amber-700 dark:text-amber-300"
+                title="Unsaved changes (Cmd/Ctrl+S)"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
+                Unsaved changes
+              </span>
+            )}
+            <div className="flex items-center gap-1.5">
+              <Button variant="ghost" size="xs" onClick={handleCopyCurl} title="Copy as cURL">
+                {copiedCurl ? (
+                  <Check className="h-3.5 w-3.5 text-[var(--text-ready)]" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+                <span className="hidden sm:inline">Copy cURL</span>
+              </Button>
+              <Button
+                variant="secondary"
+                size="xs"
+                onClick={onSave}
+                title="Save (Cmd/Ctrl+S)"
+                className={cn(
+                  dirty &&
+                    'border-amber-500/50 bg-amber-500/10 text-amber-800 dark:text-amber-200 hover:bg-amber-500/20',
+                )}
+              >
+                <Save className="h-3.5 w-3.5" />
+                <span>Save</span>
+                <kbd className="hidden sm:inline-block rounded-[4px] bg-[var(--bg-muted)] px-1.5 py-[1px] font-mono text-[10px] font-medium text-[var(--text-secondary)]">
+                  ⌘S
+                </kbd>
+              </Button>
+            </div>
           </div>
         </div>
 
-        {/* Unified Studio URL Bar */}
-        <div className="flex items-center gap-2">
-          <div className="flex flex-1 items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1 shadow-2xs focus-within:border-[var(--accent)] focus-within:ring-2 focus-within:ring-indigo-500/20 transition-all">
-            <CustomSelect
-              value={request.protocol}
-              onChange={(p) => {
-                onChange({
-                  ...request,
-                  protocol: p as Protocol,
-                  method: p === 'graphql' ? 'POST' : request.method,
-                });
-                if (p !== 'http') setTab('body');
-              }}
-              options={[
-                { value: 'http', label: 'HTTP' },
-                { value: 'graphql', label: 'GQL', colorClass: 'text-violet-600 dark:text-violet-400' },
-                { value: 'websocket', label: 'WS', colorClass: 'text-cyan-600 dark:text-cyan-400' },
-                { value: 'sse', label: 'SSE', colorClass: 'text-teal-600 dark:text-teal-400' },
-              ]}
-              className="w-22 shrink-0 [&_button]:border-none [&_button]:bg-transparent [&_button]:font-mono [&_button]:font-semibold [&_button]:h-7"
-            />
+        {/* Request Composer Row — container-responsive, zero caret desync */}
+        <div className="flex flex-col @[460px]:flex-row items-stretch @[460px]:items-center gap-2">
+          <div className="flex flex-1 flex-wrap @[360px]:flex-nowrap items-center rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-chrome)] min-h-[40px] focus-within:border-[var(--accent)] focus-within:ring-2 focus-within:ring-[var(--accent)]/20 transition-all min-w-0">
+            <div className="flex items-center shrink-0">
+              <CustomSelect
+                value={request.protocol}
+                onChange={(p) => {
+                  onChange({
+                    ...request,
+                    protocol: p as Protocol,
+                    method: p === 'graphql' ? 'POST' : request.method,
+                  });
+                  if (p !== 'http') setTab('body');
+                }}
+                options={[
+                  { value: 'http', label: 'HTTP' },
+                  { value: 'graphql', label: 'GQL', colorClass: 'text-[var(--accent)]' },
+                  { value: 'websocket', label: 'WS', colorClass: 'text-cyan-600 dark:text-cyan-400' },
+                  { value: 'sse', label: 'SSE', colorClass: 'text-teal-600 dark:text-teal-400' },
+                ]}
+                className="w-[78px] shrink-0 [&_button]:border-none [&_button]:bg-transparent [&_button]:hover:bg-transparent [&_button]:font-mono [&_button]:font-medium [&_button]:text-xs [&_button]:text-[var(--text-secondary)] [&_button]:h-[38px] [&_button]:px-2.5"
+              />
 
-            <span className="h-4 w-px bg-[var(--border-subtle)] mx-0.5" />
+              <span className="h-5 w-px bg-[var(--border-subtle)] shrink-0" />
 
-            {request.protocol === 'http' && (
-              <>
-                <CustomSelect
-                  value={request.method}
-                  onChange={(m) => onChange({ ...request, method: m as HttpMethod })}
-                  options={(
-                    ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as HttpMethod[]
-                  ).map((m) => ({
-                    value: m,
-                    label: m,
-                    colorClass: `font-mono font-bold ${getMethodTextColor(m)}`,
-                  }))}
-                  className="w-24 shrink-0 [&_button]:border-none [&_button]:bg-transparent [&_button]:h-7"
-                />
-                <span className="h-4 w-px bg-[var(--border-subtle)] mx-0.5" />
-              </>
-            )}
+              {request.protocol === 'http' && (
+                <>
+                  <CustomSelect
+                    value={request.method}
+                    onChange={(m) => onChange({ ...request, method: m as HttpMethod })}
+                    options={(
+                      ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as HttpMethod[]
+                    ).map((m) => ({
+                      value: m,
+                      label: m,
+                      colorClass: `font-mono font-semibold text-xs ${getMethodTextColor(m)}`,
+                    }))}
+                    className="w-[82px] shrink-0 [&_button]:border-none [&_button]:bg-transparent [&_button]:hover:bg-transparent [&_button]:h-[38px] [&_button]:px-2.5"
+                  />
+                  <span className="hidden @[360px]:block h-5 w-px bg-[var(--border-subtle)] shrink-0" />
+                </>
+              )}
+            </div>
 
             <input
               value={request.url}
@@ -247,19 +284,30 @@ export function RequestPane({
                   isStreaming ? onConnectStream() : onSend();
                 }
               }}
+              spellCheck={false}
               placeholder="{{BASE_URL}}/api/v1/resource"
-              className="h-7 flex-1 bg-transparent px-2.5 font-mono text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none min-w-0"
+              className="h-[38px] w-full @[360px]:w-auto flex-1 min-w-0 bg-transparent px-3 font-mono text-[13px] font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none border-t @[360px]:border-t-0 border-[var(--border-subtle)]"
             />
           </div>
 
           {isStreaming ? (
             streamConnected ? (
-              <Button variant="danger" size="md" onClick={onDisconnectStream} className="h-9 px-4">
+              <Button
+                variant="danger"
+                size="md"
+                onClick={onDisconnectStream}
+                className="h-[40px] px-4 shrink-0"
+              >
                 <WifiOff className="h-3.5 w-3.5" />
                 Disconnect
               </Button>
             ) : (
-              <Button variant="primary" size="md" onClick={onConnectStream} className="h-9 px-4">
+              <Button
+                variant="primary"
+                size="md"
+                onClick={onConnectStream}
+                className="h-[40px] px-4 shrink-0"
+              >
                 <Wifi className="h-3.5 w-3.5" />
                 Connect
               </Button>
@@ -271,7 +319,7 @@ export function RequestPane({
               onClick={onSend}
               disabled={sending}
               title="Send Request (Cmd/Ctrl+Enter)"
-              className="h-9 px-4 rounded-xl"
+              className="h-[40px] min-w-[84px] px-4 shrink-0"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
               {sending ? 'Sending...' : 'Send'}
@@ -279,9 +327,10 @@ export function RequestPane({
           )}
         </div>
 
+        {/* Resolved address */}
         {urlPreview && (
-          <div className="flex items-center gap-1.5 px-1 text-[11px] font-mono text-[var(--text-muted)] truncate">
-            <span className="rounded bg-[var(--bg-muted)] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+          <div className="flex items-center gap-2 text-[11px] font-mono text-[var(--text-secondary)] truncate">
+            <span className="rounded-[4px] bg-[var(--bg-muted)] px-1.5 py-[1px] text-[10px] font-medium uppercase text-[var(--text-secondary)] shrink-0">
               {activeEnv}
             </span>
             <span className="truncate">{urlPreview}</span>
@@ -289,12 +338,20 @@ export function RequestPane({
         )}
       </div>
 
-      {/* Request Sub-tabs */}
-      <div className="flex items-center gap-1 border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 pt-1">
+      {/* Request Configuration Tabs */}
+      <div className="flex items-center gap-4 overflow-x-auto border-y border-[var(--border-secondary)] bg-[var(--bg-chrome)] px-4 sm:px-5 h-[38px] shrink-0">
         {[
-          { id: 'params', label: `Params`, count: request.params?.filter((p) => p.enabled).length ?? 0 },
-          { id: 'headers', label: `Headers`, count: request.headers?.filter((h) => h.enabled).length ?? 0 },
-          { id: 'auth', label: `Auth`, badge: auth.type !== 'inherit' ? auth.type : undefined },
+          {
+            id: 'params',
+            label: 'Params',
+            count: request.params?.filter((p) => p.enabled).length ?? 0,
+          },
+          {
+            id: 'headers',
+            label: 'Headers',
+            count: request.headers?.filter((h) => h.enabled).length ?? 0,
+          },
+          { id: 'auth', label: 'Auth', badge: auth.type !== 'inherit' ? auth.type : undefined },
           {
             id: 'body',
             label:
@@ -315,36 +372,41 @@ export function RequestPane({
             label: 'Notes & Examples',
             count: request.examples?.length ?? 0,
           },
-        ].map((item) => (
-          <button
-            key={item.id}
-            onClick={() => setTab(item.id as typeof tab)}
-            className={cn(
-              'flex items-center gap-1.5 border-b-2 px-2.5 py-2 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap',
-              tab === item.id
-                ? 'border-[var(--accent)] text-[var(--text-primary)]'
-                : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]',
-            )}
-          >
-            <span>{item.label}</span>
-            {item.count !== undefined && item.count > 0 && (
-              <span className="rounded-full bg-[var(--bg-muted)] px-1.5 py-0.2 font-mono text-[10px] tabular-nums text-[var(--text-secondary)]">
-                {item.count}
-              </span>
-            )}
-            {item.badge && (
-              <span className="rounded bg-[var(--accent-soft)] px-1.5 py-0.2 font-mono text-[10px] text-indigo-600 dark:text-indigo-300">
-                {item.badge}
-              </span>
-            )}
-          </button>
-        ))}
+        ].map((item) => {
+          const active = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => setTab(item.id as typeof tab)}
+              className={cn(
+                'flex h-full items-center gap-1.5 border-b-2 px-0.5 text-[13px] transition-colors cursor-pointer whitespace-nowrap',
+                active
+                  ? 'border-[var(--accent)] font-semibold text-[var(--accent)]'
+                  : 'border-transparent font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+              )}
+            >
+              <span>{item.label}</span>
+              {item.count !== undefined && item.count > 0 && (
+                <span className="rounded-[4px] bg-[var(--bg-muted)] px-[7px] py-[1px] font-mono text-[11px] font-medium tabular-nums text-[var(--text-secondary)]">
+                  {item.count}
+                </span>
+              )}
+              {item.badge && (
+                <span className="rounded-[4px] bg-[var(--accent-soft)] px-[7px] py-[1px] font-mono text-[11px] font-medium text-[var(--accent)]">
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {/* Tab Body */}
-      <div className="flex-1 overflow-y-auto p-4">
+      <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-5">
         {tab === 'params' && (
           <KeyValueEditor
+            title="Query parameters"
+            emptyMessage="No query parameters added."
             items={request.params ?? []}
             onChange={(params) => onChange({ ...request, params })}
             keyPlaceholder="Query param"
@@ -353,6 +415,8 @@ export function RequestPane({
 
         {tab === 'headers' && (
           <KeyValueEditor
+            title="Request headers"
+            emptyMessage="No headers configured."
             items={request.headers ?? []}
             onChange={(headers) => onChange({ ...request, headers })}
             keyPlaceholder="Header name"
@@ -362,7 +426,7 @@ export function RequestPane({
         {tab === 'auth' && (
           <div className="max-w-lg space-y-3.5">
             <div>
-              <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
+              <label className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1.5">
                 Authentication Strategy
               </label>
               <CustomSelect
@@ -411,13 +475,13 @@ export function RequestPane({
                   value={auth.token}
                   onChange={(e) => onChange({ ...request, auth: { ...auth, token: e.target.value } })}
                   placeholder="{{API_TOKEN}}"
-                  className="font-mono h-8"
+                  className="font-mono"
                 />
               </div>
             )}
 
             {auth.type === 'basic' && (
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
                   <label className="block text-[11px] text-[var(--text-muted)] mb-1">Username</label>
                   <Input
@@ -425,7 +489,7 @@ export function RequestPane({
                     onChange={(e) =>
                       onChange({ ...request, auth: { ...auth, username: e.target.value } })
                     }
-                    className="font-mono h-8"
+                    className="font-mono"
                   />
                 </div>
                 <div>
@@ -436,25 +500,25 @@ export function RequestPane({
                     onChange={(e) =>
                       onChange({ ...request, auth: { ...auth, password: e.target.value } })
                     }
-                    className="font-mono h-8"
+                    className="font-mono"
                   />
                 </div>
               </div>
             )}
 
             {auth.type === 'apikey' && (
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <Input
                   value={auth.key}
                   onChange={(e) => onChange({ ...request, auth: { ...auth, key: e.target.value } })}
                   placeholder="X-API-Key"
-                  className="font-mono h-8"
+                  className="font-mono"
                 />
                 <Input
                   value={auth.value}
                   onChange={(e) => onChange({ ...request, auth: { ...auth, value: e.target.value } })}
                   placeholder="{{API_KEY}}"
-                  className="font-mono h-8"
+                  className="font-mono"
                 />
                 <CustomSelect
                   value={auth.in}
@@ -472,7 +536,7 @@ export function RequestPane({
 
             {auth.type === 'oauth2' && (
               <div className="space-y-2.5">
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <CustomSelect
                     value={auth.grantType}
                     onChange={(val) =>
@@ -497,7 +561,7 @@ export function RequestPane({
                       onChange({ ...request, auth: { ...auth, accessTokenVar: e.target.value } })
                     }
                     placeholder="Token Variable"
-                    className="font-mono h-8"
+                    className="font-mono"
                   />
                 </div>
                 <Input
@@ -506,16 +570,16 @@ export function RequestPane({
                     onChange({ ...request, auth: { ...auth, tokenUrl: e.target.value } })
                   }
                   placeholder="https://auth.example.com/oauth/token"
-                  className="font-mono h-8"
+                  className="font-mono"
                 />
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <Input
                     value={auth.clientId}
                     onChange={(e) =>
                       onChange({ ...request, auth: { ...auth, clientId: e.target.value } })
                     }
                     placeholder="Client ID"
-                    className="font-mono h-8"
+                    className="font-mono"
                   />
                   <Input
                     type="password"
@@ -524,7 +588,7 @@ export function RequestPane({
                       onChange({ ...request, auth: { ...auth, clientSecret: e.target.value } })
                     }
                     placeholder="Client Secret"
-                    className="font-mono h-8"
+                    className="font-mono"
                   />
                 </div>
               </div>
@@ -534,7 +598,7 @@ export function RequestPane({
 
         {tab === 'body' && request.protocol === 'http' && (
           <div className="space-y-3 h-full flex flex-col">
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {(['none', 'json', 'formdata', 'urlencoded', 'raw'] as const).map((bType) => (
                 <button
                   key={bType}
@@ -552,9 +616,9 @@ export function RequestPane({
                     else onChange({ ...request, body: { type: 'formdata', items: [] } });
                   }}
                   className={cn(
-                    'rounded-lg border px-2.5 py-1 text-[11px] font-medium cursor-pointer transition-colors',
+                    'rounded-[7px] border px-2.5 py-1 text-xs font-medium cursor-pointer transition-colors',
                     body.type === bType
-                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-indigo-600 dark:text-indigo-300'
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
                       : 'border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-muted)]',
                   )}
                 >
@@ -564,7 +628,7 @@ export function RequestPane({
             </div>
 
             {body.type === 'none' && (
-              <div className="flex-1 flex items-center justify-center rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-subtle)]/50 text-xs text-[var(--text-muted)] py-8">
+              <div className="flex-1 flex items-center justify-center rounded-[7px] border border-dashed border-[var(--border-subtle)] bg-[var(--bg-chrome)]/60 text-xs text-[var(--text-secondary)] py-8">
                 This request does not include a payload body.
               </div>
             )}
@@ -579,13 +643,15 @@ export function RequestPane({
                   })
                 }
                 spellCheck={false}
-                className="flex-1 min-h-[160px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-code)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
+                className="flex-1 min-h-[180px] w-full rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-code)] p-3 font-mono text-xs leading-relaxed text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
                 placeholder={body.type === 'json' ? '{\n  "key": "value"\n}' : 'Raw payload...'}
               />
             )}
 
             {body.type === 'urlencoded' && (
               <KeyValueEditor
+                title="URL-encoded form fields"
+                emptyMessage="No form fields added."
                 items={body.items}
                 onChange={(items) => onChange({ ...request, body: { type: 'urlencoded', items } })}
               />
@@ -593,6 +659,8 @@ export function RequestPane({
 
             {body.type === 'formdata' && (
               <KeyValueEditor
+                title="Multipart form-data fields"
+                emptyMessage="No multipart fields added."
                 items={body.items}
                 onChange={(items) => onChange({ ...request, body: { type: 'formdata', items } })}
                 allowFileType
@@ -604,15 +672,15 @@ export function RequestPane({
         {tab === 'body' && request.protocol === 'graphql' && (
           <div className="space-y-3 h-full flex flex-col">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[var(--text-secondary)]">
+              <span className="text-[13px] font-semibold text-[var(--text-primary)]">
                 GraphQL Query & Variables
               </span>
               <Button variant="secondary" size="xs" onClick={handleIntrospect} disabled={introspecting}>
-                <Code2 className="h-3 w-3" />
+                <Code2 className="h-3.5 w-3.5" />
                 {introspecting ? 'Introspecting...' : 'Introspect Schema'}
               </Button>
             </div>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 flex-1 min-h-[180px]">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-3 flex-1 min-h-[180px]">
               <textarea
                 value={request.graphql?.query ?? ''}
                 onChange={(e) =>
@@ -622,7 +690,7 @@ export function RequestPane({
                   })
                 }
                 placeholder="query { viewer { id name } }"
-                className="w-full h-full min-h-[160px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-code)] p-3 font-mono text-xs focus:border-[var(--accent)] focus:outline-none"
+                className="w-full h-full min-h-[160px] rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-code)] p-3 font-mono text-xs focus:border-[var(--accent)] focus:outline-none"
               />
               <textarea
                 value={request.graphql?.variables ?? ''}
@@ -633,11 +701,11 @@ export function RequestPane({
                   })
                 }
                 placeholder='{"id": "123"}'
-                className="w-full h-full min-h-[160px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-code)] p-3 font-mono text-xs focus:border-[var(--accent)] focus:outline-none"
+                className="w-full h-full min-h-[160px] rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-code)] p-3 font-mono text-xs focus:border-[var(--accent)] focus:outline-none"
               />
             </div>
             {gqlSchema && (
-              <pre className="max-h-40 overflow-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-code)] p-3 font-mono text-[11px]">
+              <pre className="max-h-40 overflow-auto rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-code)] p-3 font-mono text-[11px]">
                 {gqlSchema}
               </pre>
             )}
@@ -652,7 +720,7 @@ export function RequestPane({
                   value={wsInput}
                   onChange={(e) => setWsInput(e.target.value)}
                   placeholder='{"action":"subscribe"}'
-                  className="font-mono flex-1 h-8"
+                  className="font-mono flex-1"
                 />
                 <Button
                   variant="primary"
@@ -664,7 +732,7 @@ export function RequestPane({
                 </Button>
               </div>
             )}
-            <div className="flex-1 min-h-[160px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-code)] p-3 overflow-y-auto space-y-1.5 font-mono text-[11px]">
+            <div className="flex-1 min-h-[160px] rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-code)] p-3 overflow-y-auto space-y-1.5 font-mono text-[11px]">
               {streamMessages.length === 0 ? (
                 <div className="flex items-center gap-1.5 text-[var(--text-muted)] py-6 justify-center">
                   <Radio className="h-3.5 w-3.5" />
@@ -675,13 +743,13 @@ export function RequestPane({
                   <div
                     key={msg.id}
                     className={cn(
-                      'rounded-lg px-2.5 py-1.5 border',
+                      'rounded-[6px] px-2.5 py-1.5 border',
                       msg.direction === 'in' &&
-                        'border-emerald-500/25 bg-emerald-500/8 text-[var(--text-primary)]',
+                        'border-[#087957]/25 bg-[#E3F3EB]/60 dark:bg-[#1F3833]/60 text-[var(--text-primary)]',
                       msg.direction === 'out' &&
-                        'border-indigo-500/25 bg-indigo-500/8 text-indigo-600 dark:text-indigo-300',
+                        'border-[var(--accent)]/25 bg-[var(--accent-soft)] text-[var(--accent)]',
                       msg.direction === 'system' &&
-                        'border-[var(--border-subtle)] bg-[var(--bg-muted)] text-[var(--text-muted)]',
+                        'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-muted)]',
                     )}
                   >
                     <span className="mr-2 text-[10px] opacity-60 tabular-nums">
@@ -696,11 +764,11 @@ export function RequestPane({
         )}
 
         {tab === 'tests' && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 @[660px]:grid-cols-2 gap-5">
             {/* Assertions */}
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold">Post-Response Assertions</span>
+                <span className="text-[13px] font-semibold">Post-Response Assertions</span>
                 <Button
                   variant="secondary"
                   size="xs"
@@ -719,7 +787,7 @@ export function RequestPane({
                 {(request.assertions ?? []).map((rule, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-2"
+                    className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-chrome)] p-2"
                   >
                     <CustomSelect
                       compact
@@ -770,7 +838,7 @@ export function RequestPane({
                             ),
                           })
                         }
-                        className="font-mono h-6"
+                        className="font-mono h-7"
                       />
                     )}
                     {rule.type === 'duration' && (
@@ -788,7 +856,7 @@ export function RequestPane({
                           })
                         }
                         placeholder="ms"
-                        className="font-mono h-6"
+                        className="font-mono h-7"
                       />
                     )}
                     {rule.type === 'json' && (
@@ -804,7 +872,7 @@ export function RequestPane({
                             })
                           }
                           placeholder="$.data.id"
-                          className="font-mono h-6"
+                          className="font-mono h-7"
                         />
                         <Input
                           value={rule.expected !== undefined ? String(rule.expected) : ''}
@@ -822,7 +890,7 @@ export function RequestPane({
                             });
                           }}
                           placeholder="Expected"
-                          className="font-mono h-6"
+                          className="font-mono h-7"
                         />
                       </>
                     )}
@@ -843,7 +911,7 @@ export function RequestPane({
                             assertions: request.assertions?.map((a, i) => (i === idx ? updated : a)),
                           });
                         }}
-                        className="font-mono h-6"
+                        className="font-mono h-7"
                       />
                     )}
 
@@ -856,8 +924,9 @@ export function RequestPane({
                           assertions: request.assertions?.filter((_, i) => i !== idx),
                         })
                       }
+                      className="w-7 px-0"
                     >
-                      <Trash2 className="h-3 w-3 text-rose-500" />
+                      <Trash2 className="h-3.5 w-3.5 text-rose-500" />
                     </Button>
                   </div>
                 ))}
@@ -867,7 +936,7 @@ export function RequestPane({
             {/* Extract Variables */}
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold">Extract & Chain Variables (JSONPath)</span>
+                <span className="text-[13px] font-semibold">Extract & Chain Variables</span>
                 <Button
                   variant="secondary"
                   size="xs"
@@ -886,7 +955,7 @@ export function RequestPane({
                 {(request.extract ?? []).map((ex, idx) => (
                   <div
                     key={idx}
-                    className="grid grid-cols-[1fr_1.4fr_auto_auto] items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-2"
+                    className="grid grid-cols-1 @[420px]:grid-cols-[1fr_1.3fr_auto_auto] items-center gap-2 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-chrome)] p-2"
                   >
                     <Input
                       value={ex.var}
@@ -899,7 +968,7 @@ export function RequestPane({
                         })
                       }
                       placeholder="TOKEN"
-                      className="font-mono h-6"
+                      className="font-mono h-7"
                     />
                     <Input
                       value={ex.path}
@@ -912,7 +981,7 @@ export function RequestPane({
                         })
                       }
                       placeholder="$.data.token"
-                      className="font-mono h-6"
+                      className="font-mono h-7"
                     />
                     <Checkbox
                       checked={Boolean(ex.persistToLocal)}
@@ -935,8 +1004,9 @@ export function RequestPane({
                           extract: request.extract?.filter((_, i) => i !== idx),
                         })
                       }
+                      className="w-7 px-0"
                     >
-                      <Trash2 className="h-3 w-3 text-rose-500" />
+                      <Trash2 className="h-3.5 w-3.5 text-rose-500" />
                     </Button>
                   </div>
                 ))}
@@ -947,7 +1017,7 @@ export function RequestPane({
 
         {tab === 'meta' && (
           <div className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 @[540px]:grid-cols-3 gap-3">
               <div>
                 <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
                   Endpoint Status
@@ -1040,12 +1110,12 @@ export function RequestPane({
                   })
                 }
                 placeholder="Document edge cases, auth expectations, or PR notes for your team..."
-                className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-code)] p-3 text-xs leading-relaxed focus:border-[var(--accent)] focus:outline-none"
+                className="w-full rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-code)] p-3 text-xs leading-relaxed focus:border-[var(--accent)] focus:outline-none"
               />
             </div>
 
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <div className="text-xs font-semibold">
                     Saved Response Examples (used by teskur mock)
@@ -1060,18 +1130,18 @@ export function RequestPane({
                   disabled={!lastResponse}
                   onClick={addCurrentAsExample}
                 >
-                  <Sparkles className="h-3 w-3 text-indigo-500" />
+                  <Sparkles className="h-3 w-3 text-[var(--accent)]" />
                   Save Last Response
                 </Button>
               </div>
               {(request.examples ?? []).map((ex, idx) => (
                 <div
                   key={ex.id}
-                  className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-3 space-y-2"
+                  className="rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-chrome)] p-3 space-y-2"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums">
+                      <span className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums">
                         {ex.status}
                       </span>
                       <span className="text-xs font-medium">{ex.name}</span>
@@ -1085,12 +1155,13 @@ export function RequestPane({
                           examples: request.examples?.filter((_, i) => i !== idx),
                         })
                       }
+                      className="w-7 px-0"
                     >
-                      <Trash2 className="h-3 w-3 text-rose-500" />
+                      <Trash2 className="h-3.5 w-3.5 text-rose-500" />
                     </Button>
                   </div>
                   {ex.body && (
-                    <pre className="max-h-24 overflow-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-code)] p-2 font-mono text-[11px] text-[var(--text-secondary)]">
+                    <pre className="max-h-24 overflow-auto rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 font-mono text-[11px] text-[var(--text-secondary)]">
                       {ex.body}
                     </pre>
                   )}

@@ -19,9 +19,9 @@ function highlightJsonTokens(pretty: string): React.ReactNode[] {
     let cls = 'text-amber-600 dark:text-amber-300'; // number
     if (token.startsWith('"')) {
       if (token.endsWith(':')) {
-        cls = 'text-indigo-600 dark:text-indigo-300 font-medium'; // key
+        cls = 'text-[var(--accent)] font-medium'; // key
       } else {
-        cls = 'text-emerald-600 dark:text-emerald-300'; // string
+        cls = 'text-[var(--text-ready)]'; // string
       }
     } else if (token === 'true' || token === 'false') {
       cls = 'text-sky-600 dark:text-sky-300';
@@ -67,14 +67,21 @@ export function JsonViewer({ text, isJson }: { text: string; isJson: boolean }) 
   };
 
   return (
-    <div className="relative h-full flex flex-col">
-      <div className="absolute right-2 top-2 z-10">
-        <Button variant="secondary" size="xs" onClick={handleCopy}>
-          {copied ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
+    <div className="flex h-full flex-col min-w-0">
+      <div className="flex items-center justify-between border-b border-[var(--border-subtle)]/60 bg-[var(--bg-response)] px-3.5 py-1.5 shrink-0">
+        <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+          {isJson ? 'JSON' : 'Text'}
+        </span>
+        <Button variant="secondary" size="xs" onClick={handleCopy} className="h-6 px-2 text-[11px]">
+          {copied ? (
+            <Check className="h-3 w-3 text-[var(--text-ready)]" />
+          ) : (
+            <Copy className="h-3 w-3" />
+          )}
           {copied ? 'Copied' : 'Copy'}
         </Button>
       </div>
-      <pre className="flex-1 overflow-auto p-3 font-mono text-[12px] leading-relaxed text-[var(--text-primary)] whitespace-pre-wrap break-words">
+      <pre className="flex-1 overflow-auto p-3.5 font-mono text-[12px] leading-relaxed text-[var(--text-primary)] whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
         {highlighted}
       </pre>
     </div>

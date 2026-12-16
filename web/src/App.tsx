@@ -1,10 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Activity,
   ChevronDown,
   ChevronRight,
+  Folder,
   FolderPlus,
+  GitBranch,
   Globe,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   Search,
   Settings2,
@@ -36,7 +41,7 @@ import {
   type ToastItem,
 } from './components/ui';
 import { api } from './lib/api';
-import { cn, getMethodColor } from './lib/utils';
+import { cn, getMethodTextColor } from './lib/utils';
 import type {
   CollectionConfig,
   ExecutionResult,
@@ -63,10 +68,40 @@ export function App() {
   const [sidebarQuery, setSidebarQuery] = useState('');
   const [collapsedCols, setCollapsedCols] = useState<Record<string, boolean>>({});
 
-  // Split pane vertical ratio (%)
-  const [splitPercent, setSplitPercent] = useState(50);
-  const workbenchRef = useRef<HTMLDivElement>(null);
-  const draggingSplit = useRef(false);
+  // Collapsible & resizable left sidebar (NOT response panel)
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
+    const saved = localStorage.getItem('teskur-sidebar-open');
+    if (saved !== null) return saved === 'true';
+    return typeof window !== 'undefined' ? window.innerWidth >= 1024 : true;
+  });
+  const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
+    const saved = Number(localStorage.getItem('teskur-sidebar-width'));
+    return Number.isFinite(saved) && saved >= 180 && saved <= 480 ? saved : 232;
+  });
+
+  // Collapsible & resizable right response panel
+  const [responseOpen, setResponseOpen] = useState<boolean>(() => {
+    const saved = localStorage.getItem('teskur-response-open');
+    if (saved !== null) return saved === 'true';
+    return true;
+  });
+  const [responseWidth, setResponseWidth] = useState<number>(() => {
+    const saved = Number(localStorage.getItem('teskur-response-width'));
+    return Number.isFinite(saved) && saved >= 260 && saved <= 760 ? saved : 460;
+  });
+  const [responseHeight, setResponseHeight] = useState<number>(() => {
+    const saved = Number(localStorage.getItem('teskur-response-height'));
+    return Number.isFinite(saved) && saved >= 180 && saved <= 650 ? saved : 300;
+  });
+  const [responsePosition, setResponsePosition] = useState<'right' | 'bottom'>(() => {
+    const saved = localStorage.getItem('teskur-response-position');
+    return saved === 'bottom' ? 'bottom' : 'right';
+  });
+  const [mobilePane, setMobilePane] = useState<'request' | 'response'>('request');
+
+  const mainSplitRef = useRef<HTMLDivElement>(null);
+  const draggingSidebar = useRef(false);
+  const draggingResponse = useRef(false);
 
   // Modals, toasts & theme
   const [darkMode, setDarkMode] = useState<boolean>(() => {
@@ -108,6 +143,30 @@ export function App() {
     document.documentElement.classList.toggle('dark', darkMode);
     localStorage.setItem('teskur-theme', darkMode ? 'dark' : 'light');
   }, [darkMode]);
+
+  useEffect(() => {
+    localStorage.setItem('teskur-sidebar-open', String(sidebarOpen));
+  }, [sidebarOpen]);
+
+  useEffect(() => {
+    localStorage.setItem('teskur-sidebar-width', String(sidebarWidth));
+  }, [sidebarWidth]);
+
+  useEffect(() => {
+    localStorage.setItem('teskur-response-open', String(responseOpen));
+  }, [responseOpen]);
+
+  useEffect(() => {
+    localStorage.setItem('teskur-response-width', String(responseWidth));
+  }, [responseWidth]);
+
+  useEffect(() => {
+    localStorage.setItem('teskur-response-height', String(responseHeight));
+  }, [responseHeight]);
+
+  useEffect(() => {
+    localStorage.setItem('teskur-response-position', responsePosition);
+  }, [responsePosition]);
 
   const refreshWorkspace = useCallback(async () => {
     try {
@@ -163,6 +222,10 @@ export function App() {
     const key = reqKey(req);
     setOpenTabs((prev) => (prev.includes(key) ? prev : [...prev, key]));
     setActiveTabKey(key);
+    // Auto-close overlay drawer on narrow mobile screens after picking endpoint
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setSidebarOpen(false);
+    }
   }, []);
 
   const closeTab = (key: string, e: React.MouseEvent) => {
@@ -208,6 +271,10 @@ export function App() {
       );
       setRuntimeVars(nextRuntime);
       setResultsByKey((prev) => ({ ...prev, [activeTabKey]: result }));
+      setResponseOpen(true);
+      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+        setMobilePane('response');
+      }
       void refreshHistory();
     } catch (err) {
       notify((err as Error).message, 'error');
@@ -295,12 +362,18 @@ export function App() {
     }
   };
 
-  // Global keyboard shortcuts
+  // Global keyboard shortcuts (Cmd/Ctrl+K, Cmd/Ctrl+S, Cmd/Ctrl+Enter, Cmd/Ctrl+B, Cmd/Ctrl+J)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setPaletteOpen((v) => !v);
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        setSidebarOpen((v) => !v);
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
+        e.preventDefault();
+        setResponseOpen((v) => !v);
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
         void handleSave();
@@ -313,16 +386,28 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleSave, handleSend]);
 
-  // Split pane dragging
+  // Drag resizing for Sidebar and Response panel
   useEffect(() => {
     const onMove = (e: MouseEvent) => {
-      if (!draggingSplit.current || !workbenchRef.current) return;
-      const rect = workbenchRef.current.getBoundingClientRect();
-      const pct = ((e.clientY - rect.top) / rect.height) * 100;
-      setSplitPercent(Math.min(78, Math.max(22, pct)));
+      if (draggingSidebar.current) {
+        const nextWidth = Math.min(480, Math.max(180, e.clientX));
+        setSidebarWidth(nextWidth);
+      } else if (draggingResponse.current && mainSplitRef.current) {
+        const rect = mainSplitRef.current.getBoundingClientRect();
+        if (responsePosition === 'bottom') {
+          const maxH = Math.max(240, Math.floor(rect.height * 0.72));
+          const nextH = Math.min(maxH, Math.max(180, rect.bottom - e.clientY));
+          setResponseHeight(nextH);
+        } else {
+          const maxResp = Math.max(340, Math.floor(rect.width * 0.65));
+          const nextResp = Math.min(maxResp, Math.max(260, rect.right - e.clientX));
+          setResponseWidth(nextResp);
+        }
+      }
     };
     const onUp = () => {
-      draggingSplit.current = false;
+      draggingSidebar.current = false;
+      draggingResponse.current = false;
     };
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
@@ -330,7 +415,7 @@ export function App() {
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
     };
-  }, []);
+  }, [responsePosition]);
 
   const filteredRequests = useMemo(() => {
     if (!workspace) return [];
@@ -366,43 +451,69 @@ export function App() {
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Top Precision Studio Bar */}
-      <header className="flex h-12 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-indigo-700 text-white shadow-xs">
-              <Terminal className="h-3.5 w-3.5" />
-            </div>
-            <span className="text-sm font-bold tracking-tight">teskur</span>
+      {/* Global Toolbar */}
+      <header className="flex h-13 sm:h-14 shrink-0 items-center justify-between gap-2 sm:gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 sm:px-4">
+        {/* Left: Product & Project */}
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <div className="flex items-center gap-2 shrink-0">
+            <img
+              src="/logo.png"
+              alt="Teskur logo"
+              className="h-7 w-7 rounded-[7px] object-contain shrink-0"
+            />
+            <span className="text-base sm:text-[17px] leading-6 font-bold tracking-[-0.025em] text-[var(--text-primary)]">
+              Teskur
+            </span>
           </div>
-          <span className="text-[var(--border-strong)]">/</span>
-          <span className="text-xs font-medium text-[var(--text-secondary)]">
-            {workspace.config.name}
-          </span>
+
+          {workspace.config.name &&
+            workspace.config.name.trim().toLowerCase() !== 'teskur' && (
+              <>
+                <span className="hidden sm:inline text-sm text-[var(--text-muted)]">/</span>
+                <span className="hidden sm:inline truncate max-w-[140px] text-xs font-medium text-[var(--text-secondary)]">
+                  {workspace.config.name}
+                </span>
+              </>
+            )}
+
           <span
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300"
+            className="hidden xl:inline-flex items-center gap-[5px] rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-[7px] py-[2px] text-[11px] font-medium text-[var(--text-secondary)] shrink-0"
             title="Live .teskur/ YAML sync active"
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <GitBranch className="h-[13px] w-[13px]" />
             Git-first
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setPaletteOpen(true)}
-            className="hidden md:flex items-center gap-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-xs text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
-          >
-            <Search className="h-3 w-3" />
-            <span>Jump to endpoint or command...</span>
-            <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.2 font-mono text-[10px]">
-              ⌘K
-            </kbd>
-          </button>
+        {/* Center: Command Search */}
+        <button
+          onClick={() => setPaletteOpen(true)}
+          className="hidden md:flex h-[34px] w-[220px] lg:w-[284px] items-center justify-between rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-chrome)] px-[9px] text-xs text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer transition-colors shrink-0"
+        >
+          <span className="flex items-center gap-2 truncate">
+            <Search className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
+            <span className="truncate">Jump to endpoint or command…</span>
+          </span>
+          <kbd className="rounded-[4px] bg-[var(--bg-surface)] px-[7px] py-[2px] font-sans text-[11px] font-medium text-[var(--text-secondary)] shrink-0">
+            ⌘K
+          </kbd>
+        </button>
 
-          {/* Environment Switcher */}
-          <div className="flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] pl-2 pr-1 py-0.5">
-            <Globe className="h-3 w-3 text-[var(--accent)]" />
+        {/* Right: Global Actions */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setPaletteOpen(true)}
+            title="Search endpoints (Cmd/Ctrl+K)"
+            className="md:hidden w-[34px] px-0"
+          >
+            <Search className="h-4 w-4 text-[var(--text-secondary)]" />
+          </Button>
+
+          {/* Environment Selector */}
+          <div className="flex h-[34px] items-center gap-1.5 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] pl-[9px] pr-1">
+            <Globe className="h-4 w-4 text-[var(--text-secondary)] shrink-0" />
             <CustomSelect
               compact
               value={activeEnv}
@@ -413,45 +524,56 @@ export function App() {
               options={workspace.environments.map((e) => ({
                 value: e.name,
                 label: e.name,
-                colorClass: 'font-mono',
+                colorClass: 'font-mono font-medium',
               }))}
-              className="w-28 [&_button]:border-none [&_button]:bg-transparent"
+              className="w-[78px] sm:w-[92px] [&_button]:border-none [&_button]:bg-transparent [&_button]:hover:bg-transparent [&_button]:px-0.5 [&_button]:h-7"
             />
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={() => setEnvModalOpen(true)}
-              title="Manage Environments & Secrets"
-              className="h-6 w-6 p-0"
-            >
-              <SlidersHorizontal className="h-3 w-3" />
-            </Button>
           </div>
 
-          <Button variant="secondary" size="sm" onClick={() => setImportModalOpen(true)}>
-            <Upload className="h-3.5 w-3.5" />
-            Import / Export
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setEnvModalOpen(true)}
+            title="Manage Environments & Secrets"
+            className="w-[34px] px-0"
+          >
+            <SlidersHorizontal className="h-4 w-4 text-[var(--text-secondary)]" />
+          </Button>
+
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setImportModalOpen(true)}
+            title="Import / Export"
+            className="w-[34px] lg:w-auto px-0 lg:px-[10px]"
+          >
+            <Upload className="h-4 w-4 text-[var(--text-secondary)]" />
+            <span className="hidden lg:inline">Import / Export</span>
           </Button>
 
           <Button
             variant="secondary"
             size="sm"
             onClick={() => setShareModalOpen(true)}
+            title="Share Online"
             className={cn(
+              'w-[34px] sm:w-auto px-0 sm:px-[10px]',
               workspace.serverInfo?.shareMode &&
-                'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+                'border-[#087957]/35 dark:border-[#75DBB0]/35 bg-[#E3F3EB] dark:bg-[#1F3833] text-[#087957] dark:text-[#75DBB0]',
             )}
           >
             {workspace.serverInfo?.shareMode ? (
-              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="h-2 w-2 rounded-full bg-[var(--text-ready)] animate-pulse" />
             ) : (
-              <Share2 className="h-3.5 w-3.5" />
+              <Share2 className="h-4 w-4 text-[var(--text-secondary)]" />
             )}
-            {workspace.serverInfo?.isRemoteViewer
-              ? `Remote (${workspace.serverInfo.shareAccessMode ?? 'readonly'})`
-              : workspace.serverInfo?.shareMode
-                ? 'Live Online'
-                : 'Share Online'}
+            <span className="hidden sm:inline">
+              {workspace.serverInfo?.isRemoteViewer
+                ? `Remote (${workspace.serverInfo.shareAccessMode ?? 'readonly'})`
+                : workspace.serverInfo?.shareMode
+                  ? 'Live Online'
+                  : 'Share Online'}
+            </span>
           </Button>
 
           <Button
@@ -459,153 +581,285 @@ export function App() {
             size="sm"
             onClick={() => setDarkMode((v) => !v)}
             title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-            className="w-8 px-0"
+            className="h-8 w-8 px-0"
           >
-            {darkMode ? <Sun className="h-3.5 w-3.5 text-amber-400" /> : <Moon className="h-3.5 w-3.5" />}
+            {darkMode ? (
+              <Sun className="h-4 w-4 text-[var(--text-secondary)]" />
+            ) : (
+              <Moon className="h-4 w-4 text-[var(--text-secondary)]" />
+            )}
           </Button>
         </div>
       </header>
 
-      {/* Main Split Body */}
-      <div className="flex flex-1 min-h-0">
-        {/* Left Collection Sidebar */}
-        <aside className="flex w-64 shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
-          <div className="flex items-center gap-1.5 border-b border-[var(--border-subtle)] p-2.5">
-            <div className="relative flex-1">
-              <Search className="absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-[var(--text-muted)]" />
-              <Input
-                value={sidebarQuery}
-                onChange={(e) => setSidebarQuery(e.target.value)}
-                placeholder="Filter endpoints..."
-                className="pl-7 h-7 text-[11px] bg-[var(--bg-surface)]"
-              />
-            </div>
-            <Button
-              variant="secondary"
-              size="xs"
-              onClick={() => setNewRequestCol(workspace.collections[0]?.id || 'core')}
-              title="New Request"
-              className="h-7 w-7 p-0"
-            >
-              <Plus className="h-3.5 w-3.5" />
-            </Button>
-            <Button
-              variant="secondary"
-              size="xs"
-              onClick={() => setNewCollectionOpen(true)}
-              title="New Collection"
-              className="h-7 w-7 p-0"
-            >
-              <FolderPlus className="h-3.5 w-3.5" />
-            </Button>
-          </div>
+      {/* Main Workspace Row */}
+      <div className="relative flex flex-1 min-h-0 overflow-hidden">
+        {/* Mobile/Tablet Backdrop when Sidebar Drawer is open */}
+        {sidebarOpen && (
+          <div
+            className="fixed inset-0 top-13 sm:top-14 z-30 bg-[#151827]/40 dark:bg-black/60 backdrop-blur-[1px] lg:hidden"
+            onClick={() => setSidebarOpen(false)}
+          />
+        )}
 
-          <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
-            {workspace.collections.map((col) => {
-              const colRequests = filteredRequests.filter((r) => r.collection === col.id);
-              const collapsed = collapsedCols[col.id];
-              return (
-                <div key={col.id} className="space-y-0.5">
-                  <div className="group flex items-center justify-between rounded-lg px-2 py-1 hover:bg-[var(--bg-muted)]/80 transition-colors">
-                    <button
-                      onClick={() =>
-                        setCollapsedCols((prev) => ({ ...prev, [col.id]: !prev[col.id] }))
-                      }
-                      className="flex flex-1 items-center gap-1.5 text-left text-xs font-semibold text-[var(--text-secondary)] cursor-pointer min-w-0"
-                    >
-                      {collapsed ? (
-                        <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-70" />
-                      ) : (
-                        <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-70" />
-                      )}
-                      <span className="truncate">{col.name}</span>
-                      <span className="ml-auto font-mono text-[10px] tabular-nums text-[var(--text-muted)] pr-1">
-                        {colRequests.length}
-                      </span>
-                    </button>
-                    <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button
-                        onClick={() => setNewRequestCol(col.id)}
-                        className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer"
-                        title="Add request to collection"
-                      >
-                        <Plus className="h-3 w-3" />
-                      </button>
-                      <button
-                        onClick={() => setEditingCollection(col)}
-                        className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer"
-                        title="Collection Auth & 401 Hook"
-                      >
-                        <Settings2 className="h-3 w-3" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {!collapsed && (
-                    <div className="space-y-0.5 pl-2">
-                      {colRequests.map((req) => {
-                        const key = reqKey(req);
-                        const active = activeTabKey === key;
-                        return (
-                          <div
-                            key={key}
-                            onClick={() => selectRequest(req)}
-                            className={cn(
-                              'group flex items-center justify-between gap-1.5 rounded-lg px-2 py-1.5 text-xs cursor-pointer transition-all',
-                              active
-                                ? 'bg-[var(--accent-soft)] text-[var(--text-primary)] font-medium ring-1 ring-indigo-500/20'
-                                : 'text-[var(--text-secondary)] hover:bg-[var(--bg-muted)]/70 hover:text-[var(--text-primary)]',
-                            )}
-                          >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span
-                                className={cn(
-                                  'w-11 shrink-0 rounded-md border px-1 py-0.5 text-center font-mono text-[9px] font-bold tracking-tight',
-                                  getMethodColor(req.method, req.protocol),
-                                )}
-                              >
-                                {req.protocol === 'http' ? req.method : req.protocol.toUpperCase()}
-                              </span>
-                              <span
-                                className={cn(
-                                  'truncate text-[11.5px]',
-                                  req.meta?.status === 'deprecated' && 'line-through opacity-60',
-                                )}
-                              >
-                                {req.name}
-                              </span>
-                            </div>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setDeleteTarget({
-                                  kind: 'request',
-                                  title: req.name,
-                                  subtitle: `${req.collection}/${req.id}.yaml`,
-                                  req,
-                                });
-                              }}
-                              className="opacity-0 group-hover:opacity-100 rounded p-0.5 text-[var(--text-muted)] hover:text-rose-500 cursor-pointer"
-                              title="Delete request"
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
+        {/* Collapsible & Resizable Endpoint Explorer Sidebar */}
+        {sidebarOpen && (
+          <>
+            <aside
+              style={{ width: `${sidebarWidth}px` }}
+              className={cn(
+                'flex shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-chrome)] px-3 py-3.5 gap-3',
+                // Responsive: overlay drawer on < lg, inline resizable sidebar on lg+
+                'fixed inset-y-0 top-13 sm:top-14 bottom-8 left-0 z-40 max-w-[85vw] shadow-2xl lg:static lg:inset-auto lg:z-auto lg:shadow-none',
+              )}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.1018em] text-[var(--text-secondary)]">
+                  ENDPOINTS
+                </span>
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setNewRequestCol(workspace.collections[0]?.id || 'core')}
+                    title="New Endpoint"
+                    className="h-7 w-7 px-0"
+                  >
+                    <Plus className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setNewCollectionOpen(true)}
+                    title="New Collection"
+                    className="h-7 w-7 px-0"
+                  >
+                    <FolderPlus className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
+                  </Button>
+                  <button
+                    onClick={() => setSidebarOpen(false)}
+                    title="Hide Endpoints Sidebar (Cmd/Ctrl+B)"
+                    className="group flex h-7 w-7 items-center justify-center rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer transition-all"
+                  >
+                    <PanelLeftClose className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
+                  </button>
                 </div>
-              );
-            })}
-          </div>
-        </aside>
+              </div>
 
-        {/* Right Workbench */}
-        <main className="flex flex-1 flex-col min-w-0 bg-[var(--bg-canvas)]">
-          {/* Open Request Tabs */}
-          {openTabs.length > 0 && (
-            <div className="flex items-center gap-1 overflow-x-auto border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 pt-1.5">
+              <div className="relative">
+                <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-secondary)]" />
+                <Input
+                  value={sidebarQuery}
+                  onChange={(e) => setSidebarQuery(e.target.value)}
+                  placeholder="Filter endpoints…"
+                  className="pl-8 bg-[var(--bg-surface)]"
+                />
+              </div>
+
+              <div className="flex-1 overflow-y-auto pt-1 space-y-1 -mx-1 px-1">
+                {workspace.collections.map((col) => {
+                  const colRequests = filteredRequests.filter((r) => r.collection === col.id);
+                  const collapsed = collapsedCols[col.id];
+                  return (
+                    <div key={col.id} className="space-y-1">
+                      <div className="group flex h-8 items-center justify-between rounded-[6px] px-[5px] hover:bg-[var(--bg-hover)]/60 transition-colors">
+                        <button
+                          onClick={() =>
+                            setCollapsedCols((prev) => ({ ...prev, [col.id]: !prev[col.id] }))
+                          }
+                          className="flex flex-1 items-center gap-[7px] text-left text-[13px] font-semibold text-[var(--text-primary)] cursor-pointer min-w-0"
+                        >
+                          {collapsed ? (
+                            <ChevronRight className="h-[13px] w-[13px] shrink-0 text-[var(--text-secondary)]" />
+                          ) : (
+                            <ChevronDown className="h-[13px] w-[13px] shrink-0 text-[var(--text-secondary)]" />
+                          )}
+                          <Folder className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
+                          <span className="truncate flex-1">{col.name}</span>
+                          <span className="font-mono text-[11px] font-medium tabular-nums text-[var(--text-muted)]">
+                            {colRequests.length}
+                          </span>
+                        </button>
+                        <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity pl-1">
+                          <button
+                            onClick={() => setNewRequestCol(col.id)}
+                            className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] cursor-pointer"
+                            title="Add request to collection"
+                          >
+                            <Plus className="h-3 w-3" />
+                          </button>
+                          <button
+                            onClick={() => setEditingCollection(col)}
+                            className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] cursor-pointer"
+                            title="Collection Auth & 401 Hook"
+                          >
+                            <Settings2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {!collapsed && (
+                        <div className="space-y-1">
+                          {colRequests.map((req) => {
+                            const key = reqKey(req);
+                            const active = activeTabKey === key;
+                            return (
+                              <div
+                                key={key}
+                                onClick={() => selectRequest(req)}
+                                className={cn(
+                                  'group flex h-[38px] items-center justify-between gap-2 rounded-[6px] px-3 text-[13px] cursor-pointer transition-colors',
+                                  active
+                                    ? 'bg-[var(--bg-selected)] text-[var(--text-primary)] font-semibold'
+                                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]/70 hover:text-[var(--text-primary)]',
+                                )}
+                              >
+                                <div className="flex items-center gap-[9px] min-w-0">
+                                  <span
+                                    className={cn(
+                                      'shrink-0 font-mono text-[11px] font-medium uppercase',
+                                      getMethodTextColor(req.method, req.protocol),
+                                    )}
+                                  >
+                                    {req.protocol === 'http'
+                                      ? req.method
+                                      : req.protocol.toUpperCase()}
+                                  </span>
+                                  <span
+                                    className={cn(
+                                      'truncate',
+                                      req.meta?.status === 'deprecated' && 'line-through opacity-60',
+                                    )}
+                                  >
+                                    {req.name}
+                                  </span>
+                                </div>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setDeleteTarget({
+                                      kind: 'request',
+                                      title: req.name,
+                                      subtitle: `${req.collection}/${req.id}.yaml`,
+                                      req,
+                                    });
+                                  }}
+                                  className="opacity-0 group-hover:opacity-100 rounded p-0.5 text-[var(--text-muted)] hover:text-rose-500 cursor-pointer shrink-0"
+                                  title="Delete request"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </aside>
+
+            {/* Desktop Sidebar Horizontal Resize Handle */}
+            <div
+              onMouseDown={() => {
+                draggingSidebar.current = true;
+              }}
+              title="Drag to resize sidebar"
+              className="hidden lg:flex w-1 shrink-0 cursor-col-resize items-center justify-center bg-transparent hover:bg-[var(--accent)]/35 active:bg-[var(--accent)]/50 transition-colors -ml-[2px] z-10"
+            />
+          </>
+        )}
+
+        {/* Request Workspace + Response Panel (Customizable Right/Bottom on lg+, clean segmented focus on < lg) */}
+        <div
+          ref={mainSplitRef}
+          className={cn(
+            'flex flex-1 flex-col min-w-0 min-h-0 overflow-hidden',
+            responsePosition === 'bottom' ? 'lg:flex-col' : 'lg:flex-row',
+          )}
+        >
+          {/* Mobile / Tablet Pane Switcher (< 1024px) */}
+          {responseOpen && (
+            <div className="flex lg:hidden items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-chrome)] px-3 py-1.5 shrink-0">
+              <div className="flex items-center gap-2">
+                {!sidebarOpen && (
+                  <button
+                    type="button"
+                    onClick={() => setSidebarOpen(true)}
+                    title="Show Endpoints Sidebar (Cmd/Ctrl+B)"
+                    className="flex h-7 w-7 items-center justify-center rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer transition-colors"
+                  >
+                    <PanelLeftOpen className="h-3.5 w-3.5" />
+                  </button>
+                )}
+                <div className="inline-flex rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setMobilePane('request')}
+                    className={cn(
+                      'rounded-[5px] px-3 py-1 text-xs font-medium transition-colors cursor-pointer',
+                      mobilePane === 'request'
+                        ? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                    )}
+                  >
+                    Request
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMobilePane('response')}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-[5px] px-3 py-1 text-xs font-medium transition-colors cursor-pointer',
+                      mobilePane === 'response'
+                        ? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
+                    )}
+                  >
+                    <span>Response</span>
+                    {activeTabKey && resultsByKey[activeTabKey] && (
+                      <span className="font-mono text-[10px] opacity-85 tabular-nums">
+                        {resultsByKey[activeTabKey].response.status}
+                      </span>
+                    )}
+                  </button>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setResponseOpen(false);
+                  setMobilePane('request');
+                }}
+                className="text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                Hide Response
+              </button>
+            </div>
+          )}
+
+          {/* Center: Request Workspace */}
+          <main
+            className={cn(
+              'flex-1 flex-col min-w-0 min-h-0',
+              responseOpen && mobilePane === 'response' ? 'hidden lg:flex' : 'flex',
+            )}
+          >
+            {/* Open Requests Tab Strip (48px height, matching Figma) */}
+            <div className="flex h-12 shrink-0 items-end gap-[3px] overflow-x-auto border-b border-[var(--border-subtle)] bg-[var(--bg-chrome)] pl-3 pr-3">
+              {!sidebarOpen && (
+                <button
+                  onClick={() => setSidebarOpen(true)}
+                  title="Show Endpoints Sidebar (Cmd/Ctrl+B)"
+                  className={cn(
+                    'group mb-1.5 mr-1.5 flex h-8 shrink-0 items-center gap-1.5 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer transition-all',
+                    responseOpen && 'hidden lg:flex',
+                  )}
+                >
+                  <PanelLeftOpen className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                  <span className="hidden sm:inline">Endpoints</span>
+                </button>
+              )}
               {openTabs.map((key) => {
                 const req = drafts[key] ?? workspace.requests.find((r) => reqKey(r) === key);
                 if (!req) return null;
@@ -615,32 +869,55 @@ export function App() {
                     key={key}
                     onClick={() => setActiveTabKey(key)}
                     className={cn(
-                      'group flex items-center gap-2 rounded-t-lg border-x border-t px-3 py-1.5 text-xs cursor-pointer transition-colors max-w-[210px]',
+                      'group flex h-[37px] min-w-[140px] max-w-[205px] items-center gap-[9px] rounded-t-[7px] border-x border-t px-[11px] text-xs cursor-pointer transition-colors shrink-0',
                       active
-                        ? 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] font-medium -mb-px pb-[7px]'
-                        : 'border-transparent text-[var(--text-muted)] hover:bg-[var(--bg-muted)]/60 hover:text-[var(--text-primary)]',
+                        ? 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold -mb-px pb-[1px]'
+                        : 'border-transparent bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]/60 hover:text-[var(--text-primary)]',
                     )}
                   >
-                    <span className="font-mono text-[9px] font-bold opacity-85">
+                    <span
+                      className={cn(
+                        'font-mono text-[10px] font-medium uppercase shrink-0',
+                        getMethodTextColor(req.method, req.protocol),
+                      )}
+                    >
                       {req.protocol === 'http' ? req.method : req.protocol.toUpperCase()}
                     </span>
-                    <span className="truncate">{req.name}</span>
-                    {dirtyMap[key] && <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />}
+                    <span className="truncate flex-1">{req.name}</span>
+                    {dirtyMap[key] && (
+                      <span className="h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0" />
+                    )}
                     <button
                       onClick={(e) => closeTab(key, e)}
-                      className="rounded p-0.5 opacity-50 hover:bg-[var(--bg-muted)] hover:opacity-100 cursor-pointer"
+                      className="rounded p-0.5 opacity-60 hover:bg-[var(--bg-muted)] hover:opacity-100 cursor-pointer shrink-0"
                     >
-                      <X className="h-3 w-3" />
+                      <X className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 );
               })}
-            </div>
-          )}
+              <button
+                onClick={() => setNewRequestCol(workspace.collections[0]?.id || 'core')}
+                title="New Request"
+                className="mb-1 flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[7px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
 
-          {activeRequest ? (
-            <div ref={workbenchRef} className="flex flex-1 flex-col min-h-0">
-              <div style={{ height: `${splitPercent}%` }} className="min-h-[190px] overflow-hidden">
+              {!responseOpen && (
+                <button
+                  onClick={() => setResponseOpen(true)}
+                  title="Show Response Panel (Cmd/Ctrl+J)"
+                  className="ml-auto mb-1.5 flex h-7 shrink-0 items-center gap-1.5 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-[11px] font-medium text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer transition-colors"
+                >
+                  <Activity className="h-3.5 w-3.5" />
+                  <span>Show Response</span>
+                </button>
+              )}
+            </div>
+
+            {activeRequest ? (
+              <div className="flex-1 min-h-0 overflow-hidden">
                 <RequestPane
                   request={activeRequest}
                   activeEnv={activeEnv}
@@ -659,49 +936,98 @@ export function App() {
                   onNotify={notify}
                 />
               </div>
-
-              {/* Resizable Divider */}
-              <div
-                onMouseDown={() => {
-                  draggingSplit.current = true;
-                }}
-                className="group relative h-1.5 shrink-0 cursor-row-resize border-y border-[var(--border-subtle)] bg-[var(--bg-subtle)] hover:bg-indigo-500/25 transition-colors flex items-center justify-center"
-                title="Drag to resize request/response split"
-              >
-                <span className="h-0.5 w-10 rounded-full bg-[var(--border-strong)] group-hover:bg-[var(--accent)] transition-colors" />
+            ) : (
+              <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center p-8 bg-[var(--bg-surface)]">
+                <div className="flex h-12 w-12 items-center justify-center rounded-[11px] bg-[var(--bg-selected)]">
+                  <Terminal className="h-6 w-6 text-[var(--accent)]" />
+                </div>
+                <div className="text-base font-semibold">No endpoint selected</div>
+                <p className="text-xs text-[var(--text-secondary)] max-w-sm leading-relaxed">
+                  Pick an endpoint from the explorer, press{' '}
+                  <kbd className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-1.5 py-0.5 font-mono text-[10px]">
+                    ⌘K
+                  </kbd>
+                  , or create a new request.
+                </p>
+                <Button
+                  variant="primary"
+                  onClick={() => setNewRequestCol(workspace.collections[0]?.id || 'core')}
+                >
+                  <Plus className="h-3.5 w-3.5" /> New Request
+                </Button>
               </div>
+            )}
+          </main>
 
-              <div className="flex-1 min-h-[160px] overflow-hidden">
+          {responseOpen && (
+            <>
+              {/* Desktop Request <-> Response Resize Handle (Right or Bottom mode) */}
+              {responsePosition === 'bottom' ? (
+                <div
+                  onMouseDown={() => {
+                    draggingResponse.current = true;
+                  }}
+                  title="Drag to resize Response panel height"
+                  className="hidden lg:flex h-1.5 shrink-0 cursor-row-resize items-center justify-center border-t border-[var(--border-secondary)] bg-[var(--bg-chrome)] hover:bg-[var(--accent)]/25 active:bg-[var(--accent)]/40 transition-colors z-10"
+                >
+                  <span className="h-0.5 w-10 rounded-full bg-[var(--border-strong)]" />
+                </div>
+              ) : (
+                <div
+                  onMouseDown={() => {
+                    draggingResponse.current = true;
+                  }}
+                  title="Drag to resize Response panel width"
+                  className="hidden lg:flex w-1 shrink-0 cursor-col-resize items-center justify-center bg-transparent hover:bg-[var(--accent)]/35 active:bg-[var(--accent)]/50 transition-colors -mr-[2px] z-10"
+                />
+              )}
+
+              {/* Collapsible & Resizable Response Panel */}
+              <section
+                style={{
+                  ['--resp-w' as string]: `${responseWidth}px`,
+                  ['--resp-h' as string]: `${responseHeight}px`,
+                }}
+                className={cn(
+                  'shrink-0 min-h-0 flex-1 lg:flex-none overflow-hidden',
+                  responsePosition === 'bottom'
+                    ? 'w-full lg:h-[var(--resp-h)]'
+                    : 'w-full lg:w-[var(--resp-w)] lg:h-full lg:border-l border-[var(--border-secondary)]',
+                  mobilePane === 'request' ? 'hidden lg:block' : 'block',
+                )}
+              >
                 <ResponsePane
                   result={activeTabKey ? resultsByKey[activeTabKey] ?? null : null}
                   history={history}
                   onRefreshHistory={refreshHistory}
+                  layoutPosition={responsePosition}
+                  onToggleLayout={() =>
+                    setResponsePosition((p) => (p === 'right' ? 'bottom' : 'right'))
+                  }
+                  onClose={() => {
+                    setResponseOpen(false);
+                    setMobilePane('request');
+                  }}
                 />
-              </div>
-            </div>
-          ) : (
-            <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center p-8 bg-[var(--bg-surface)]">
-              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4">
-                <Terminal className="h-6 w-6 text-[var(--accent)]" />
-              </div>
-              <div className="text-sm font-semibold">No endpoint selected</div>
-              <p className="text-xs text-[var(--text-muted)] max-w-sm leading-relaxed">
-                Pick an endpoint from the sidebar, press{' '}
-                <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-1.5 py-0.5 font-mono text-[10px]">
-                  ⌘K
-                </kbd>
-                , or create a new request.
-              </p>
-              <Button
-                variant="primary"
-                onClick={() => setNewRequestCol(workspace.collections[0]?.id || 'core')}
-              >
-                <Plus className="h-3.5 w-3.5" /> New Request
-              </Button>
-            </div>
+              </section>
+            </>
           )}
-        </main>
+        </div>
       </div>
+
+      {/* Bottom Workspace Status Bar (32px height, matching Figma) */}
+      <footer className="flex h-8 shrink-0 items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--bg-chrome)] px-[15px] text-[11px]">
+        <div className="flex items-center gap-[7px] text-[var(--text-secondary)]">
+          <GitBranch className="h-[14px] w-[14px]" />
+          <span className="font-medium">Git-first workspace</span>
+        </div>
+
+        <div className="flex items-center gap-[7px]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--text-ready)]" />
+          <span className="text-[var(--text-secondary)]">Environment:</span>
+          <span className="font-mono font-medium text-[var(--text-primary)]">{activeEnv}</span>
+        </div>
+      </footer>
 
       {/* Modals & Command Palette */}
       <CommandPalette
