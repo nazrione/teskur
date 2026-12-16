@@ -1,6 +1,6 @@
 {
   "name": "teskur",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Ultra-lightweight, open-source, Git-first collaborative backend API & protocol testing tool (CLI + Local Web UI) with two-way Postman v2.1 compatibility.",
   "keywords": [
     "api-testing",
@@ -66,6 +66,7 @@
     "zod": "^3.24.2"
   },
   "devDependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.2",
     "@fontsource/inter": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
     "@tailwindcss/vite": "^4.0.14",
