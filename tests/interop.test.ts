@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   exportEnvironmentToPostman,
+  exportTeskurBundle,
   exportToPostmanCollection,
   importFromOpenApi,
   importFromPostmanCollection,
   importFromPostmanEnvironment,
+  importTeskurBundle,
   parseCurl,
   toCurl,
 } from '../src/interop/index.js';
+import YAML from 'yaml';
 import type { WorkspaceSnapshot } from '../src/types/index.js';
 
 describe('Interop: Postman v2.1, OpenAPI 3.x, and cURL', () => {
@@ -156,5 +159,64 @@ paths:
     expect(regenerated).toContain('scope=read');
     expect(regenerated).toContain('Authorization: Bearer tok_123');
     expect(regenerated).toContain('"grant"');
+  });
+
+  it('losslessly exports and imports Teskur native bundles (JSON & YAML)', () => {
+    const ws: WorkspaceSnapshot = {
+      rootDir: '/tmp/native',
+      config: {
+        version: 1,
+        name: 'Native API',
+        defaultEnvironment: 'local',
+        on401: { enabled: true, refreshRequestId: 'auth/refresh' },
+      },
+      collections: [
+        {
+          id: 'realtime',
+          name: 'Realtime',
+          auth: { type: 'bearer', token: '{{WS_TOKEN}}' },
+        },
+      ],
+      requests: [
+        {
+          id: 'live-feed',
+          name: 'Live Feed',
+          collection: 'realtime',
+          protocol: 'websocket',
+          method: 'GET',
+          url: 'wss://stream.example.com/ws',
+          params: [],
+          headers: [],
+          auth: { type: 'inherit' },
+          assertions: [{ type: 'status', op: 'eq', expected: 101 }],
+          extract: [{ var: 'SESSION_ID', from: 'header', path: 'X-Session-Id' }],
+          meta: { status: 'ready', owners: ['core'], tags: ['ws'], notes: 'Streaming socket' },
+        },
+      ],
+      environments: [
+        {
+          name: 'local',
+          shared: { BASE_URL: 'http://localhost:3000' },
+          local: { WS_TOKEN: 'secret-token-123' },
+          merged: { BASE_URL: 'http://localhost:3000', WS_TOKEN: 'secret-token-123' },
+        },
+      ],
+    };
+
+    const safeBundle = exportTeskurBundle(ws);
+    expect(safeBundle.format).toBe('teskur-bundle');
+    expect(safeBundle.version).toBe(1);
+    expect(safeBundle.environments[0].local).toBeUndefined();
+
+    const fullBundle = exportTeskurBundle(ws, { includeLocalSecrets: true });
+    expect(fullBundle.environments[0].local?.WS_TOKEN).toBe('secret-token-123');
+
+    const yamlText = YAML.stringify(safeBundle);
+    const reimported = importTeskurBundle(yamlText);
+    expect(reimported.workspace.on401?.refreshRequestId).toBe('auth/refresh');
+    expect(reimported.collections).toHaveLength(1);
+    expect(reimported.requests[0].protocol).toBe('websocket');
+    expect(reimported.requests[0].extract?.[0].var).toBe('SESSION_ID');
+    expect(reimported.environments[0].shared.BASE_URL).toBe('http://localhost:3000');
   });
 });

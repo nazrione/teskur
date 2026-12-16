@@ -76,6 +76,11 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ command, collection }),
     }),
+  importTeskur: (content: unknown) =>
+    apiJson<{ collectionsCount: number; requestsCount: number; environmentsCount: number }>(
+      '/api/import/teskur',
+      { method: 'POST', body: JSON.stringify({ content }) },
+    ),
   importPostman: (content: unknown, kind: 'collection' | 'environment' = 'collection') =>
     apiJson<{ collectionsCount?: number; requestsCount?: number; importedEnv?: string }>(
       '/api/import/postman',
@@ -85,6 +90,10 @@ export const api = {
     apiJson<{ baseUrl: string; collectionsCount: number; requestsCount: number }>(
       '/api/import/openapi',
       { method: 'POST', body: JSON.stringify({ content }) },
+    ),
+  exportTeskurBundle: (collection?: string) =>
+    apiJson<unknown>(
+      `/api/export/teskur${collection ? `?collection=${encodeURIComponent(collection)}` : ''}`,
     ),
   exportPostmanCollection: (collection?: string) =>
     apiJson<unknown>(

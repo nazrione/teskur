@@ -623,7 +623,7 @@ export function ImportExportModal({
   activeEnv: string;
   onImported: (newRequest?: RequestSpec) => Promise<void>;
 }) {
-  const [tab, setTab] = useState<'curl' | 'postman' | 'openapi' | 'export'>('curl');
+  const [tab, setTab] = useState<'curl' | 'teskur' | 'postman' | 'openapi' | 'export'>('curl');
   const [text, setText] = useState('');
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -637,6 +637,26 @@ export function ImportExportModal({
       setStatusMsg(`Imported "${request.name}"`);
       await onImported(request);
       onClose();
+    } catch (err) {
+      setErrorMsg((err as Error).message);
+    }
+  };
+
+  const handleImportTeskur = async () => {
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      let content: unknown = text;
+      try {
+        content = JSON.parse(text);
+      } catch {
+        content = text;
+      }
+      const res = await api.importTeskur(content);
+      setStatusMsg(
+        `Imported ${res.requestsCount} requests, ${res.collectionsCount} collections, and ${res.environmentsCount} environments`,
+      );
+      await onImported();
     } catch (err) {
       setErrorMsg((err as Error).message);
     }
@@ -695,15 +715,16 @@ export function ImportExportModal({
       open={open}
       onClose={onClose}
       title="Import & Export"
-      subtitle="Two-way Postman v2.1 compatibility, OpenAPI 3.x / Swagger, and cURL."
+      subtitle="Native Teskur bundles, Postman v2.1, OpenAPI / Swagger, and cURL."
     >
       <div className="space-y-3.5">
-        <div className="flex gap-1 border-b border-[var(--border-subtle)] pb-2.5">
+        <div className="flex flex-wrap gap-1 border-b border-[var(--border-subtle)] pb-2.5">
           {[
             { id: 'curl', label: 'Paste cURL' },
-            { id: 'postman', label: 'Import Postman v2.1' },
-            { id: 'openapi', label: 'Import OpenAPI 3.x' },
-            { id: 'export', label: 'Export Postman v2.1' },
+            { id: 'teskur', label: 'Import Teskur' },
+            { id: 'postman', label: 'Import Postman' },
+            { id: 'openapi', label: 'Import OpenAPI' },
+            { id: 'export', label: 'Export' },
           ].map((item) => (
             <button
               key={item.id}
@@ -713,9 +734,9 @@ export function ImportExportModal({
                 setStatusMsg(null);
               }}
               className={cn(
-                'rounded-lg px-2.5 py-1.5 text-xs font-medium cursor-pointer transition-colors',
+                'rounded-[7px] px-2.5 py-1.5 text-xs font-medium cursor-pointer transition-colors',
                 tab === item.id
-                  ? 'bg-[var(--accent)] text-white shadow-2xs'
+                  ? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
                   : 'text-[var(--text-secondary)] hover:bg-[var(--bg-muted)]',
               )}
             >
@@ -726,7 +747,31 @@ export function ImportExportModal({
 
         {tab === 'export' ? (
           <div className="space-y-3 py-1">
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4 flex items-center justify-between gap-4">
+            <div className="rounded-xl border border-indigo-500/30 bg-indigo-500/[0.04] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold">Teskur Native Bundle (.teskur.json)</span>
+                  <span className="rounded-full bg-indigo-500/15 px-2 py-0.5 text-[10px] font-medium text-indigo-600 dark:text-indigo-300">
+                    Lossless &amp; Fast
+                  </span>
+                </div>
+                <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                  Preserves REST, GraphQL, WebSocket, SSE, 401 refresh hooks, assertions, examples, and shared environments.
+                </div>
+              </div>
+              <Button
+                variant="primary"
+                className="shrink-0"
+                onClick={async () => {
+                  const data = await api.exportTeskurBundle();
+                  downloadJson(data, 'workspace.teskur.json');
+                }}
+              >
+                <Download className="h-3.5 w-3.5" />
+                Download .teskur.json
+              </Button>
+            </div>
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <div className="text-xs font-semibold">Postman Collection v2.1</div>
                 <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
@@ -734,7 +779,8 @@ export function ImportExportModal({
                 </div>
               </div>
               <Button
-                variant="primary"
+                variant="secondary"
+                className="shrink-0"
                 onClick={async () => {
                   const data = await api.exportPostmanCollection();
                   downloadJson(data, 'teskur.postman_collection.json');
@@ -744,7 +790,7 @@ export function ImportExportModal({
                 Download .json
               </Button>
             </div>
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4 flex items-center justify-between gap-4">
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <div className="text-xs font-semibold">Postman Environment ({activeEnv})</div>
                 <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
@@ -753,6 +799,7 @@ export function ImportExportModal({
               </div>
               <Button
                 variant="secondary"
+                className="shrink-0"
                 onClick={async () => {
                   const data = await api.exportPostmanEnv(activeEnv);
                   downloadJson(data, `${activeEnv}.postman_environment.json`);
@@ -779,9 +826,11 @@ export function ImportExportModal({
               placeholder={
                 tab === 'curl'
                   ? "curl -X POST 'https://api.example.com/v1/login' -H 'Content-Type: application/json' -d '{\"email\":\"dev@teskur.io\"}'"
-                  : tab === 'postman'
-                    ? 'Paste Postman v2.1 Collection or Environment JSON...'
-                    : 'Paste OpenAPI 3.x / Swagger YAML or JSON...'
+                  : tab === 'teskur'
+                    ? 'Paste Teskur Native Bundle (.teskur.json or .teskur.yaml)...'
+                    : tab === 'postman'
+                      ? 'Paste Postman v2.1 Collection or Environment JSON...'
+                      : 'Paste OpenAPI 3.x / Swagger YAML or JSON...'
               }
               className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-code)] p-3 font-mono text-[11px] text-[var(--text-primary)] focus:border-[var(--accent)] focus:outline-none"
             />
@@ -800,9 +849,11 @@ export function ImportExportModal({
                 onClick={
                   tab === 'curl'
                     ? handleImportCurl
-                    : tab === 'postman'
-                      ? handleImportPostman
-                      : handleImportOpenApi
+                    : tab === 'teskur'
+                      ? handleImportTeskur
+                      : tab === 'postman'
+                        ? handleImportPostman
+                        : handleImportOpenApi
                 }
               >
                 Import

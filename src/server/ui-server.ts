@@ -16,10 +16,12 @@ import {
 } from '../engine/index.js';
 import {
   exportEnvironmentToPostman,
+  exportTeskurBundle,
   exportToPostmanCollection,
   importFromOpenApi,
   importFromPostmanCollection,
   importFromPostmanEnvironment,
+  importTeskurBundle,
   parseCurl,
   toCurl,
 } from '../interop/index.js';
@@ -732,6 +734,32 @@ export async function startUiServer(
         return;
       }
 
+      if (method === 'POST' && pathname === '/api/import/teskur') {
+        const body = await readJsonBody<{ content: unknown }>(req);
+        const imported = importTeskurBundle(body.content);
+        await Promise.all([
+          ...imported.collections.map((col) => saveCollection(rootDir, col)),
+          ...imported.requests.map((r) => saveRequest(rootDir, r)),
+          ...imported.environments.flatMap((env) => {
+            const ops = [
+              saveEnvironment(rootDir, env.name, 'shared', env.shared, {
+                allowSecretsInShared: true,
+              }),
+            ];
+            if (env.local && Object.keys(env.local).length > 0) {
+              ops.push(saveEnvironment(rootDir, env.name, 'local', env.local));
+            }
+            return ops;
+          }),
+        ]);
+        sendJson(res, 200, {
+          collectionsCount: imported.collections.length,
+          requestsCount: imported.requests.length,
+          environmentsCount: imported.environments.length,
+        });
+        return;
+      }
+
       if (method === 'POST' && pathname === '/api/import/openapi') {
         const body = await readJsonBody<{ content: string }>(req);
         const parsed = importFromOpenApi(body.content);
@@ -754,6 +782,13 @@ export async function startUiServer(
           name: body.name,
         });
         sendJson(res, 200, { request: reqSpec });
+        return;
+      }
+
+      if (method === 'GET' && pathname === '/api/export/teskur') {
+        const ws = await loadWorkspace(rootDir);
+        const collectionId = parsedUrl.searchParams.get('collection') ?? undefined;
+        sendJson(res, 200, exportTeskurBundle(ws, { collectionId }));
         return;
       }
 

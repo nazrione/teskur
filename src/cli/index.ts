@@ -8,10 +8,12 @@ import pc from 'picocolors';
 import { diffResponses, runRequest } from '../engine/index.js';
 import {
   exportEnvironmentToPostman,
+  exportTeskurBundle,
   exportToPostmanCollection,
   importFromOpenApi,
   importFromPostmanCollection,
   importFromPostmanEnvironment,
+  importTeskurBundle,
   parseCurl,
   toCurl,
 } from '../interop/index.js';
@@ -107,7 +109,7 @@ export function createProgram(): Command {
     .description(
       'Ultra-lightweight, Git-first collaborative backend API & protocol testing tool',
     )
-    .version('0.1.1');
+    .version('0.2.0');
 
   program
     .command('init')
@@ -223,13 +225,13 @@ export function createProgram(): Command {
 
   program
     .command('export')
-    .description('Export workspace or environment to Postman v2.1 or cURL')
-    .option('-f, --format <format>', 'Output format: postman | curl', 'postman')
+    .description('Export workspace or environment to Teskur bundle, Postman v2.1, or cURL')
+    .option('-f, --format <format>', 'Output format: teskur | postman | curl', 'postman')
     .option('-c, --collection <id>', 'Filter by collection ID')
     .option('-e, --env <name>', 'Export specific environment to .postman_environment.json')
     .option('-r, --request <id>', 'Request ID (for curl format)')
     .option('-o, --output <file>', 'Write output to file')
-    .option('--include-secrets', 'Include local secret variables in Postman env export')
+    .option('--include-secrets', 'Include local secret variables in export')
     .action(
       async (opts: {
         format: string;
@@ -243,7 +245,16 @@ export function createProgram(): Command {
         const ws = await loadWorkspace(rootDir);
 
         let outputText = '';
-        if (opts.format === 'curl') {
+        if (opts.format === 'teskur') {
+          outputText = JSON.stringify(
+            exportTeskurBundle(ws, {
+              collectionId: opts.collection,
+              includeLocalSecrets: opts.includeSecrets,
+            }),
+            null,
+            2,
+          );
+        } else if (opts.format === 'curl') {
           const req = ws.requests.find(
             (r) => !opts.request || r.id === opts.request || `${r.collection}/${r.id}` === opts.request,
           );
@@ -286,9 +297,9 @@ export function createProgram(): Command {
 
   program
     .command('import')
-    .description('Import Postman v2.1 collection/environment, OpenAPI 3.x spec, or cURL command')
+    .description('Import Teskur bundle, Postman v2.1 collection/environment, OpenAPI 3.x spec, or cURL command')
     .argument('<source>', 'File path or cURL command string')
-    .option('-f, --format <format>', 'auto | postman | postman-env | openapi | curl', 'auto')
+    .option('-f, --format <format>', 'auto | teskur | postman | postman-env | openapi | curl', 'auto')
     .option('-c, --collection <id>', 'Target collection ID (for cURL imports)')
     .action(async (source: string, opts: { format: string; collection?: string }) => {
       const rootDir = await findWorkspaceRoot();
@@ -313,13 +324,43 @@ export function createProgram(): Command {
       }
 
       if (detectedFormat === 'auto') {
-        if (parsedJson?._postman_variable_scope === 'environment' || Array.isArray(parsedJson?.values)) {
+        if (
+          parsedJson?.format === 'teskur-bundle' ||
+          /^format:\s*['"]?teskur-bundle['"]?/m.test(raw)
+        ) {
+          detectedFormat = 'teskur';
+        } else if (parsedJson?._postman_variable_scope === 'environment' || Array.isArray(parsedJson?.values)) {
           detectedFormat = 'postman-env';
         } else if (parsedJson?.item && parsedJson?.info) {
           detectedFormat = 'postman';
         } else {
           detectedFormat = 'openapi';
         }
+      }
+
+      if (detectedFormat === 'teskur') {
+        const imported = importTeskurBundle(parsedJson ?? raw);
+        await Promise.all([
+          ...imported.collections.map((col) => saveCollection(rootDir, col)),
+          ...imported.requests.map((r) => saveRequest(rootDir, r)),
+          ...imported.environments.flatMap((env) => {
+            const ops = [
+              saveEnvironment(rootDir, env.name, 'shared', env.shared, {
+                allowSecretsInShared: true,
+              }),
+            ];
+            if (env.local && Object.keys(env.local).length > 0) {
+              ops.push(saveEnvironment(rootDir, env.name, 'local', env.local));
+            }
+            return ops;
+          }),
+        ]);
+        console.log(
+          pc.green(
+            `Imported ${imported.requests.length} requests, ${imported.collections.length} collections, and ${imported.environments.length} environments from Teskur bundle`,
+          ),
+        );
+        return;
       }
 
       if (detectedFormat === 'postman-env') {

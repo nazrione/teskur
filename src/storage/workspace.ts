@@ -198,36 +198,54 @@ export async function loadWorkspace(rootDir: string): Promise<WorkspaceSnapshot>
   const collectionsDir = getCollectionsDir(rootDir);
   if (await fileExists(collectionsDir)) {
     const entries = await fs.readdir(collectionsDir, { withFileTypes: true });
-    for (const entry of entries) {
-      if (!entry.isDirectory()) continue;
-      const colId = entry.name;
-      const colDir = path.join(collectionsDir, colId);
-      const colFile = path.join(colDir, COLLECTION_FILE);
-      const rawCol = await readYamlFile<unknown>(colFile);
-      const parsedCol = rawCol ? CollectionConfigSchema.safeParse(rawCol) : null;
-      if (parsedCol?.success) {
-        collections.push(parsedCol.data);
-      } else {
-        collections.push({ id: colId, name: colId });
-      }
+    const collectionDirs = entries.filter((entry) => entry.isDirectory());
 
-      const files = await fs.readdir(colDir, { withFileTypes: true });
-      for (const file of files) {
-        if (!file.isFile()) continue;
-        if (file.name === COLLECTION_FILE) continue;
-        if (!file.name.endsWith('.yaml') && !file.name.endsWith('.yml')) continue;
+    const loadedCollections = await Promise.all(
+      collectionDirs.map(async (entry) => {
+        const colId = entry.name;
+        const colDir = path.join(collectionsDir, colId);
+        const colFile = path.join(colDir, COLLECTION_FILE);
 
-        const reqPath = path.join(colDir, file.name);
-        const rawReq = await readYamlFile<Record<string, unknown>>(reqPath);
-        if (!rawReq) continue;
-        const parsedReq = RequestSpecSchema.safeParse({
-          ...rawReq,
-          collection: rawReq.collection ?? colId,
-        });
-        if (parsedReq.success) {
-          requests.push(parsedReq.data);
-        }
-      }
+        const [rawCol, files] = await Promise.all([
+          readYamlFile<unknown>(colFile),
+          fs.readdir(colDir, { withFileTypes: true }),
+        ]);
+
+        const parsedCol = rawCol ? CollectionConfigSchema.safeParse(rawCol) : null;
+        const collectionConfig: CollectionConfig = parsedCol?.success
+          ? parsedCol.data
+          : { id: colId, name: colId };
+
+        const reqFiles = files.filter(
+          (file) =>
+            file.isFile() &&
+            file.name !== COLLECTION_FILE &&
+            (file.name.endsWith('.yaml') || file.name.endsWith('.yml')),
+        );
+
+        const parsedRequests = await Promise.all(
+          reqFiles.map(async (file) => {
+            const reqPath = path.join(colDir, file.name);
+            const rawReq = await readYamlFile<Record<string, unknown>>(reqPath);
+            if (!rawReq) return null;
+            const parsedReq = RequestSpecSchema.safeParse({
+              ...rawReq,
+              collection: rawReq.collection ?? colId,
+            });
+            return parsedReq.success ? parsedReq.data : null;
+          }),
+        );
+
+        return {
+          collectionConfig,
+          requests: parsedRequests.filter((req): req is RequestSpec => req !== null),
+        };
+      }),
+    );
+
+    for (const item of loadedCollections) {
+      collections.push(item.collectionConfig);
+      requests.push(...item.requests);
     }
   }
 
@@ -252,22 +270,30 @@ export async function loadAllEnvironments(rootDir: string): Promise<LoadedEnviro
   const files = await fs.readdir(envDir, { withFileTypes: true });
   const envMap = new Map<string, { shared: Record<string, string>; local: Record<string, string> }>();
 
-  for (const file of files) {
-    if (!file.isFile()) continue;
+  const envFiles = files.flatMap((file) => {
+    if (!file.isFile()) return [];
     const match = file.name.match(/^(.+)\.(shared|local)\.ya?ml$/i);
-    if (!match) continue;
-    const [, envName, scope] = match;
-    const raw = await readYamlFile<unknown>(path.join(envDir, file.name));
-    const parsedResult = EnvironmentDataSchema.safeParse(raw ?? { name: envName, variables: {} });
-    const parsed = parsedResult.success
-      ? parsedResult.data
-      : { name: envName, variables: {} as Record<string, string> };
+    if (!match) return [];
+    return [{ fileName: file.name, envName: match[1], scope: match[2].toLowerCase() }];
+  });
 
+  const loadedEnvFiles = await Promise.all(
+    envFiles.map(async ({ fileName, envName, scope }) => {
+      const raw = await readYamlFile<unknown>(path.join(envDir, fileName));
+      const parsedResult = EnvironmentDataSchema.safeParse(raw ?? { name: envName, variables: {} });
+      const parsed = parsedResult.success
+        ? parsedResult.data
+        : { name: envName, variables: {} as Record<string, string> };
+      return { envName, scope, variables: parsed.variables };
+    }),
+  );
+
+  for (const { envName, scope, variables } of loadedEnvFiles) {
     const entry = envMap.get(envName) ?? { shared: {}, local: {} };
     if (scope === 'shared') {
-      entry.shared = { ...entry.shared, ...parsed.variables };
+      entry.shared = { ...entry.shared, ...variables };
     } else {
-      entry.local = { ...entry.local, ...parsed.variables };
+      entry.local = { ...entry.local, ...variables };
     }
     envMap.set(envName, entry);
   }
