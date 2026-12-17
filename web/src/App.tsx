@@ -504,16 +504,16 @@ export function App() {
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       {/* Global Toolbar */}
-      <header className="flex h-13 sm:h-14 shrink-0 items-center justify-between gap-2 sm:gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 sm:px-4">
+      <header className="flex h-12 shrink-0 items-center justify-between gap-2 sm:gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 sm:px-4">
         {/* Left: Product & Project */}
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
           <div className="flex items-center gap-2 shrink-0">
             <img
               src="/logo.png"
               alt="Teskur logo"
-              className="h-7 w-7 rounded-[7px] object-contain shrink-0"
+              className="h-6 w-6 rounded-[4px] object-contain shrink-0"
             />
-            <span className="text-base sm:text-[17px] leading-6 font-bold tracking-[-0.025em] text-[var(--text-primary)]">
+            <span className="text-[15px] leading-6 font-bold tracking-[-0.03em] text-[var(--text-primary)]">
               Teskur
             </span>
           </div>
@@ -529,10 +529,10 @@ export function App() {
             )}
 
           <span
-            className="hidden xl:inline-flex items-center gap-[5px] rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-[7px] py-[2px] text-[11px] font-medium text-[var(--text-secondary)] shrink-0"
+            className="hidden xl:inline-flex items-center gap-1 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-chrome)] px-2 py-[2px] text-[11px] font-medium text-[var(--text-secondary)] shrink-0"
             title="Live .teskur/ YAML sync active"
           >
-            <GitBranch className="h-[13px] w-[13px]" />
+            <GitBranch className="h-3 w-3" />
             Git-first
           </span>
         </div>
@@ -540,13 +540,13 @@ export function App() {
         {/* Center: Command Search */}
         <button
           onClick={() => setPaletteOpen(true)}
-          className="hidden md:flex h-[34px] w-[220px] lg:w-[284px] items-center justify-between rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-chrome)] px-[9px] text-xs text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer transition-colors shrink-0"
+          className="hidden md:flex h-8 w-[220px] lg:w-[280px] items-center justify-between rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-chrome)] px-2.5 text-xs text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer transition-colors shrink-0"
         >
           <span className="flex items-center gap-2 truncate">
-            <Search className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
-            <span className="truncate">Jump to endpoint or command…</span>
+            <Search className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+            <span className="truncate">Search endpoints…</span>
           </span>
-          <kbd className="rounded-[4px] bg-[var(--bg-surface)] px-[7px] py-[2px] font-sans text-[11px] font-medium text-[var(--text-secondary)] shrink-0">
+          <kbd className="rounded-[3px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-[1px] font-mono text-[10px] font-medium text-[var(--text-muted)] shrink-0">
             ⌘K
           </kbd>
         </button>
@@ -564,8 +564,8 @@ export function App() {
           </Button>
 
           {/* Environment Selector */}
-          <div className="flex h-[34px] items-center gap-1.5 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] pl-[9px] pr-1">
-            <Globe className="h-4 w-4 text-[var(--text-secondary)] shrink-0" />
+          <div className="flex h-8 items-center gap-1 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] pl-2 pr-1">
+            <Globe className="h-3.5 w-3.5 text-[var(--text-muted)] shrink-0" />
             <CustomSelect
               compact
               value={activeEnv}
@@ -649,7 +649,7 @@ export function App() {
         {/* Mobile/Tablet Backdrop when Sidebar Drawer is open */}
         {sidebarOpen && (
           <div
-            className="fixed inset-0 top-13 sm:top-14 z-30 bg-[#151827]/40 dark:bg-black/60 backdrop-blur-[1px] lg:hidden"
+            className="fixed inset-0 top-12 z-30 bg-black/45 lg:hidden"
             onClick={() => setSidebarOpen(false)}
           />
         )}
@@ -660,9 +660,9 @@ export function App() {
             <aside
               style={{ width: `${sidebarWidth}px` }}
               className={cn(
-                'flex shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-chrome)] px-3 py-3.5 gap-3',
+                'flex shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-chrome)] px-3 py-3 gap-2.5',
                 // Responsive: overlay drawer on < lg, inline resizable sidebar on lg+
-                'fixed inset-y-0 top-13 sm:top-14 bottom-8 left-0 z-40 max-w-[85vw] shadow-2xl lg:static lg:inset-auto lg:z-auto lg:shadow-none',
+                'fixed inset-y-0 top-12 bottom-7 left-0 z-40 max-w-[85vw] lg:static lg:inset-auto lg:z-auto',
               )}
             >
               <div className="flex items-center justify-between gap-2">
@@ -767,10 +767,10 @@ export function App() {
                                 key={key}
                                 onClick={() => selectRequest(req)}
                                 className={cn(
-                                  'group flex h-[38px] items-center justify-between gap-2 rounded-[6px] px-3 text-[13px] cursor-pointer transition-colors',
+                                  'group flex h-8 items-center justify-between gap-2 rounded-[4px] border-l-2 px-2.5 text-[12px] cursor-pointer transition-colors',
                                   active
-                                    ? 'bg-[var(--bg-selected)] text-[var(--text-primary)] font-semibold'
-                                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]/70 hover:text-[var(--text-primary)]',
+                                    ? 'border-[var(--accent)] bg-[var(--bg-selected)] text-[var(--text-primary)] font-semibold'
+                                    : 'border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]/70 hover:text-[var(--text-primary)]',
                                 )}
                               >
                                 <div className="flex items-center gap-[9px] min-w-0">
@@ -904,18 +904,18 @@ export function App() {
               responseOpen && mobilePane === 'response' ? 'hidden lg:flex' : 'flex',
             )}
           >
-            {/* Open Requests Tab Strip (48px height, matching Figma) */}
-            <div className="flex h-12 shrink-0 items-end gap-[3px] overflow-x-auto border-b border-[var(--border-subtle)] bg-[var(--bg-chrome)] pl-3 pr-3">
+            {/* Open Requests Tab Strip */}
+            <div className="flex h-10 shrink-0 items-end gap-0.5 overflow-x-auto border-b border-[var(--border-subtle)] bg-[var(--bg-chrome)] pl-3 pr-3">
               {!sidebarOpen && (
                 <button
                   onClick={() => setSidebarOpen(true)}
                   title="Show Endpoints Sidebar (Cmd/Ctrl+B)"
                   className={cn(
-                    'group mb-1.5 mr-1.5 flex h-8 shrink-0 items-center gap-1.5 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)] cursor-pointer transition-all',
+                    'group mb-1.5 mr-1.5 flex h-7 shrink-0 items-center gap-1.5 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer transition-colors',
                     responseOpen && 'hidden lg:flex',
                   )}
                 >
-                  <PanelLeftOpen className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                  <PanelLeftOpen className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Endpoints</span>
                 </button>
               )}
@@ -934,7 +934,7 @@ export function App() {
                       }
                     }}
                     className={cn(
-                      'group flex h-[37px] min-w-[140px] max-w-[205px] items-center gap-[9px] rounded-t-[7px] border-x border-t px-[11px] text-xs cursor-pointer transition-colors shrink-0',
+                      'group flex h-[34px] min-w-[136px] max-w-[200px] items-center gap-2 rounded-t-[4px] border-x border-t px-2.5 text-xs cursor-pointer transition-colors shrink-0',
                       active
                         ? 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold -mb-px pb-[1px]'
                         : 'border-transparent bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]/60 hover:text-[var(--text-primary)]',
@@ -1091,8 +1091,8 @@ export function App() {
         </div>
       </div>
 
-      {/* Bottom Workspace Status Bar (32px height, matching Figma) */}
-      <footer className="flex h-8 shrink-0 items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--bg-chrome)] px-[15px] text-[11px]">
+      {/* Bottom Workspace Status Bar */}
+      <footer className="flex h-7 shrink-0 items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--bg-chrome)] px-3.5 text-[11px]">
         <div className="flex items-center gap-[7px] text-[var(--text-secondary)]">
           <GitBranch className="h-[14px] w-[14px]" />
           <span className="font-medium">Git-first workspace</span>

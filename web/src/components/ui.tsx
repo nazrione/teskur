@@ -14,18 +14,18 @@ export function Button({
   return (
     <button
       className={cn(
-        'inline-flex items-center justify-center gap-[7px] rounded-[7px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40 disabled:pointer-events-none disabled:opacity-45 cursor-pointer select-none',
+        'inline-flex items-center justify-center gap-1.5 rounded-[4px] font-medium transition-colors duration-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent)] disabled:pointer-events-none disabled:opacity-45 cursor-pointer select-none',
         variant === 'primary' &&
-          'bg-[var(--accent)] text-[var(--accent-foreground)] hover:bg-[var(--accent-hover)] active:scale-[0.99]',
+          'bg-[var(--accent)] text-[var(--accent-foreground)] hover:bg-[var(--accent-hover)]',
         variant === 'secondary' &&
           'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)]',
         variant === 'ghost' &&
           'text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]',
         variant === 'danger' &&
-          'border border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20',
-        size === 'xs' && 'h-[30px] px-2.5 text-xs',
-        size === 'sm' && 'h-[34px] px-[10px] text-xs',
-        size === 'md' && 'h-[38px] px-3.5 text-xs',
+          'border border-rose-500/35 bg-transparent text-rose-600 dark:text-rose-400 hover:bg-rose-500/10',
+        size === 'xs' && 'h-[28px] px-2.5 text-xs',
+        size === 'sm' && 'h-[32px] px-2.5 text-xs',
+        size === 'md' && 'h-[36px] px-3.5 text-xs',
         className,
       )}
       {...props}
@@ -37,7 +37,7 @@ export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInp
   return (
     <input
       className={cn(
-        'h-[34px] w-full rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20',
+        'h-[32px] w-full rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--accent)] focus:outline-none',
         className,
       )}
       {...props}
@@ -72,7 +72,7 @@ export function Checkbox({
     >
       <span
         className={cn(
-          'flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] border transition-all duration-150',
+          'flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] border transition-colors duration-100',
           checked
             ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-foreground)]'
             : 'border-[var(--border-strong)] bg-[var(--bg-surface)] group-hover:border-[var(--accent)]',
@@ -141,8 +141,8 @@ export function CustomSelect<T extends string = string>({
         disabled={disabled}
         onClick={() => !disabled && setOpen((v) => !v)}
         className={cn(
-          'flex w-full items-center justify-between gap-1.5 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 cursor-pointer disabled:opacity-50 disabled:pointer-events-none',
-          compact ? 'h-7 px-2 text-xs' : 'h-[34px] px-2.5',
+          'flex w-full items-center justify-between gap-1.5 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] focus:border-[var(--accent)] focus:outline-none cursor-pointer disabled:opacity-50 disabled:pointer-events-none',
+          compact ? 'h-7 px-2 text-xs' : 'h-[32px] px-2.5',
           selected?.colorClass,
         )}
       >
@@ -157,9 +157,8 @@ export function CustomSelect<T extends string = string>({
 
       {open && (
         <div
-          style={{ boxShadow: 'var(--shadow-popover)' }}
           className={cn(
-            'absolute z-50 mt-1 min-w-[160px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 backdrop-blur-md',
+            'absolute z-50 mt-1 min-w-[160px] w-full rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-1',
             menuAlign === 'right' ? 'right-0' : 'left-0',
           )}
         >
@@ -175,9 +174,9 @@ export function CustomSelect<T extends string = string>({
                     setOpen(false);
                   }}
                   className={cn(
-                    'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer',
+                    'flex w-full items-center justify-between gap-2 rounded-[4px] px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer',
                     isSelected
-                      ? 'bg-[var(--accent-soft)] text-[var(--text-primary)] font-medium'
+                      ? 'bg-[var(--accent-soft)] text-[var(--text-primary)] font-semibold'
                       : 'text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]',
                   )}
                 >
@@ -220,15 +219,14 @@ export function Modal({
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#151827]/45 dark:bg-black/65 p-4 backdrop-blur-[3px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        style={{ boxShadow: 'var(--shadow-popover)' }}
         className={cn(
-          'w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] overflow-hidden flex flex-col max-h-[86vh]',
+          'w-full rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] overflow-hidden flex flex-col max-h-[86vh]',
           maxWidth,
         )}
       >
@@ -268,18 +266,17 @@ export function ToastContainer({
   return (
     <div className="fixed bottom-10 right-4 z-50 flex flex-col gap-2 pointer-events-none">
       {toasts.map((t) => (
-        <div
-          key={t.id}
-          style={{ boxShadow: 'var(--shadow-popover)' }}
-          className={cn(
-            'pointer-events-auto flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs font-medium backdrop-blur-md transition-all',
-            t.tone === 'error'
-              ? 'border-rose-500/30 bg-rose-50 dark:bg-rose-950/90 text-rose-700 dark:text-rose-200'
-              : t.tone === 'success'
-                ? 'border-[#087957]/25 dark:border-[#75DBB0]/25 bg-[#E3F3EB] dark:bg-[#1F3833] text-[#087957] dark:text-[#75DBB0]'
-                : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)]',
-          )}
-        >
+          <div
+            key={t.id}
+            className={cn(
+              'pointer-events-auto flex items-center gap-2.5 rounded-[5px] border px-3.5 py-2 text-xs font-medium transition-colors',
+              t.tone === 'error'
+                ? 'border-rose-500/40 bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-200'
+                : t.tone === 'success'
+                  ? 'border-[#047857]/35 dark:border-[#6ee7b7]/30 bg-[var(--bg-ready)] text-[var(--text-ready)]'
+                  : 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)]',
+            )}
+          >
           <span>{t.message}</span>
           <button
             onClick={() => onDismiss(t.id)}

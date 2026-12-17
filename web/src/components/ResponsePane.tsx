@@ -83,8 +83,8 @@ export function ResponsePane({
 
   return (
     <div className="@container flex h-full flex-col bg-[var(--bg-response)] min-w-0">
-      {/* Response Top Bar — never wraps awkwardly even at 260px */}
-      <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-chrome)] px-3">
+      {/* Response Top Bar */}
+      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-chrome)] px-3">
         <div className="flex items-center gap-1.5 min-w-0">
           <Activity className="h-4 w-4 text-[var(--text-secondary)] shrink-0" />
           <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
@@ -204,8 +204,8 @@ export function ResponsePane({
       {/* Empty State when no response and not viewing diff */}
       {!result && !showingDiff ? (
         <div className="flex flex-1 flex-col items-center justify-center p-5 pb-10 text-center overflow-auto">
-          <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[var(--bg-selected)] mb-2.5 shrink-0">
-            <Clock className="h-5 w-5 text-[var(--accent)]" />
+          <div className="flex h-9 w-9 items-center justify-center rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-chrome)] mb-2.5 shrink-0">
+            <Clock className="h-4 w-4 text-[var(--text-primary)]" />
           </div>
           <div className="text-[14px] leading-5 font-semibold text-[var(--text-primary)]">
             Ready to execute

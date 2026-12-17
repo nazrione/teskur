@@ -165,15 +165,12 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-[#151827]/45 dark:bg-black/65 pt-[12vh] p-4 backdrop-blur-[3px]"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 pt-[12vh] p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div
-        style={{ boxShadow: 'var(--shadow-popover)' }}
-        className="w-full max-w-xl rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] overflow-hidden"
-      >
+      <div className="w-full max-w-xl rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] overflow-hidden">
         <div className="flex items-center gap-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-3">
           <Search className="h-4 w-4 text-[var(--text-muted)]" />
           <input
@@ -203,7 +200,7 @@ export function CommandPalette({
                 onClick={entry.run}
                 onMouseEnter={() => setSelectedIndex(idx)}
                 className={cn(
-                  'flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors cursor-pointer',
+                  'flex w-full items-center justify-between gap-3 rounded-[4px] px-3 py-2 text-left transition-colors cursor-pointer',
                   idx === selectedIndex
                     ? 'bg-[var(--accent-soft)] text-[var(--text-primary)]'
                     : 'text-[var(--text-secondary)] hover:bg-[var(--bg-muted)]',

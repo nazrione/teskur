@@ -197,11 +197,11 @@ export function RequestPane({
           <div className="flex flex-col items-end gap-1 shrink-0">
             {dirty && (
               <span
-                className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/35 bg-amber-500/15 px-2 py-[1px] text-[10px] font-semibold text-amber-700 dark:text-amber-300"
+                className="inline-flex items-center gap-1.5 rounded-[4px] border border-amber-500/40 bg-transparent px-2 py-[1px] text-[10px] font-semibold text-amber-700 dark:text-amber-300"
                 title="Unsaved changes (Cmd/Ctrl+S)"
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
-                Unsaved changes
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                Unsaved
               </span>
             )}
             <div className="flex items-center gap-1.5">
@@ -244,9 +244,9 @@ export function RequestPane({
           </div>
         </div>
 
-        {/* Request Composer Row — container-responsive, zero caret desync */}
+        {/* Flat Architectural Request Composer */}
         <div className="flex flex-col @[460px]:flex-row items-stretch @[460px]:items-center gap-2">
-          <div className="flex flex-1 flex-wrap @[360px]:flex-nowrap items-center rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-chrome)] min-h-[40px] focus-within:border-[var(--accent)] focus-within:ring-2 focus-within:ring-[var(--accent)]/20 transition-all min-w-0">
+          <div className="flex flex-1 flex-wrap @[360px]:flex-nowrap items-center rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-chrome)] min-h-[38px] focus-within:border-[var(--accent)] transition-colors min-w-0">
             <div className="flex items-center shrink-0">
               <CustomSelect
                 value={request.protocol}
@@ -332,11 +332,11 @@ export function RequestPane({
               onClick={onSend}
               disabled={sending}
               title="Send Request (Cmd/Ctrl+Enter)"
-              className="h-[40px] min-w-[84px] px-4 shrink-0"
-            >
-              <Play className="h-3.5 w-3.5 fill-current" />
-              {sending ? 'Sending...' : 'Send'}
-            </Button>
+                className="h-[38px] min-w-[84px] px-4 shrink-0"
+              >
+                <Play className="h-3.5 w-3.5 fill-current" />
+                {sending ? 'Sending...' : 'Send'}
+              </Button>
           )}
         </div>
 
