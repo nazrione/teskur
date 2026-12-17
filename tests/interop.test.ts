@@ -3,6 +3,7 @@ import {
   exportEnvironmentToPostman,
   exportTeskurBundle,
   exportToPostmanCollection,
+  generateCodeSnippet,
   importFromOpenApi,
   importFromPostmanCollection,
   importFromPostmanEnvironment,
@@ -218,5 +219,27 @@ paths:
     expect(reimported.requests[0].protocol).toBe('websocket');
     expect(reimported.requests[0].extract?.[0].var).toBe('SESSION_ID');
     expect(reimported.environments[0].shared.BASE_URL).toBe('http://localhost:3000');
+  });
+
+  it('generates multi-language code snippets (curl, fetch, axios, python, go, php)', () => {
+    const req = {
+      id: 'create-order',
+      name: 'Create Order',
+      collection: 'orders',
+      protocol: 'http' as const,
+      method: 'POST' as const,
+      url: '{{BASE_URL}}/orders',
+      params: [{ key: 'dryRun', value: 'true', enabled: true }],
+      auth: { type: 'bearer' as const, token: '{{API_TOKEN}}' },
+      body: { type: 'json' as const, raw: '{"sku":"BOOK-1"}' },
+    };
+    const vars = { BASE_URL: 'https://api.example.com', API_TOKEN: 'tok_999' };
+
+    expect(generateCodeSnippet(req, 'curl', vars)).toContain('https://api.example.com/orders?dryRun=true');
+    expect(generateCodeSnippet(req, 'fetch', vars)).toContain('await fetch("https://api.example.com/orders?dryRun=true"');
+    expect(generateCodeSnippet(req, 'axios', vars)).toContain("import axios from 'axios';");
+    expect(generateCodeSnippet(req, 'python', vars)).toContain('requests.request("POST", url');
+    expect(generateCodeSnippet(req, 'go', vars)).toContain('http.NewRequest("POST"');
+    expect(generateCodeSnippet(req, 'php', vars)).toContain('curl_init()');
   });
 });

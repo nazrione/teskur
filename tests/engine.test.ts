@@ -10,6 +10,7 @@ import {
   interpolateString,
   introspectGraphQL,
   runRequest,
+  type StoredCookie,
 } from '../src/engine/index.js';
 import type { RequestSpec, WorkspaceSnapshot } from '../src/types/index.js';
 
@@ -45,6 +46,21 @@ describe('Engine: variables, chaining, auth, 401 refresh, GraphQL, WebSocket, di
         currentValidToken = 'refreshed-jwt-777';
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ access_token: currentValidToken }));
+        return;
+      }
+
+      if (url.pathname === '/cookie-session') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ cookie: req.headers.cookie ?? '' }));
+        return;
+      }
+
+      if (url.pathname === '/cookie-logout' && req.method === 'POST') {
+        res.writeHead(200, {
+          'Content-Type': 'application/json',
+          'Set-Cookie': 'sid=; Path=/; Max-Age=0',
+        });
+        res.end(JSON.stringify({ ok: true }));
         return;
       }
 
@@ -323,5 +339,55 @@ describe('Engine: variables, chaining, auth, 401 refresh, GraphQL, WebSocket, di
       true,
     );
     expect(diff.lineDiff.some((l) => l.type === 'added' && l.text.includes('staging'))).toBe(true);
+  });
+
+  it('captures Set-Cookie headers in Cookie Jar and sends matching cookies across requests', async () => {
+    const cookieJar: StoredCookie[] = [];
+
+    const loginRes = await runRequest(
+      {
+        id: 'cookie-login',
+        name: 'Cookie Login',
+        collection: 'auth',
+        protocol: 'http',
+        method: 'POST',
+        url: `${baseUrl}/auth/login`,
+      },
+      { cookieJar },
+    );
+    expect(loginRes.response.status).toBe(200);
+    expect(cookieJar).toHaveLength(1);
+    expect(cookieJar[0]).toMatchObject({ name: 'sid', value: 'abc123', httpOnly: true });
+
+    const sessionRes = await runRequest(
+      {
+        id: 'cookie-session',
+        name: 'Check Session',
+        collection: 'auth',
+        protocol: 'http',
+        method: 'GET',
+        url: `${baseUrl}/cookie-session`,
+        headers: [{ key: 'Cookie', value: 'theme=dark', enabled: true }],
+      },
+      { cookieJar },
+    );
+    expect(sessionRes.response.status).toBe(200);
+    const body = JSON.parse(sessionRes.response.body) as { cookie: string };
+    expect(body.cookie).toContain('theme=dark');
+    expect(body.cookie).toContain('sid=abc123');
+
+    // Max-Age=0 clears the cookie from jar
+    await runRequest(
+      {
+        id: 'cookie-logout',
+        name: 'Cookie Logout',
+        collection: 'auth',
+        protocol: 'http',
+        method: 'POST',
+        url: `${baseUrl}/cookie-logout`,
+      },
+      { cookieJar },
+    );
+    expect(cookieJar).toHaveLength(0);
   });
 });

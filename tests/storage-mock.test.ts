@@ -122,6 +122,30 @@ describe('Storage, Secret Guard, Mock Server, and UI Server', () => {
       const pmJson = (await pmRes.json()) as { info: { schema: string } };
       expect(pmJson.info.schema).toContain('v2.1.0');
 
+      const snippetRes = await fetch(`${ui.localUrl}/api/export/snippet`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          request: {
+            id: 'ping',
+            name: 'Ping',
+            collection: 'core',
+            protocol: 'http',
+            method: 'GET',
+            url: 'http://localhost:3000/ping',
+          },
+          language: 'fetch',
+        }),
+      });
+      expect(snippetRes.status).toBe(200);
+      const snippetJson = (await snippetRes.json()) as { code: string };
+      expect(snippetJson.code).toContain('fetch("http://localhost:3000/ping"');
+
+      const cookiesRes = await fetch(`${ui.localUrl}/api/cookies?env=local`);
+      expect(cookiesRes.status).toBe(200);
+      const cookiesJson = (await cookiesRes.json()) as { cookies: unknown[] };
+      expect(Array.isArray(cookiesJson.cookies)).toBe(true);
+
       // Remote tunneled visitor without token gets 401
       const unauthRemote = await fetch(`${ui.localUrl}/api/workspace`, {
         headers: { 'x-forwarded-for': '203.0.113.5' },

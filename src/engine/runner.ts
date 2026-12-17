@@ -12,12 +12,18 @@ import type {
 import { appendHistory, updateLocalEnvVariable } from '../storage/index.js';
 import { evaluateAssertions } from './assertions.js';
 import { applyAuth, fetchOAuth2Token, resolveEffectiveAuth } from './auth.js';
+import {
+  mergeCookieHeader,
+  storeCookiesFromResponse,
+  type StoredCookie,
+} from './cookies.js';
 import { extractVariables } from './extractor.js';
 import { interpolateString, mergeVariableScopes } from './variables.js';
 
 export interface RunRequestOptions {
   environment?: string;
   runtimeVars?: Record<string, string>;
+  cookieJar?: StoredCookie[];
   workspace?: WorkspaceSnapshot;
   rootDir?: string;
   saveHistory?: boolean;
@@ -45,6 +51,12 @@ export function parseSetCookieHeaders(setCookies: string[]): CookieItem[] {
         if (key === 'domain') item.domain = val;
         else if (key === 'path') item.path = val;
         else if (key === 'expires') item.expires = val;
+        else if (key === 'max-age') {
+          const secs = Number.parseInt(val, 10);
+          if (Number.isFinite(secs)) {
+            item.expires = new Date(secs <= 0 ? 0 : Date.now() + secs * 1000).toUTCString();
+          }
+        }
         else if (key === 'httponly') item.httpOnly = true;
         else if (key === 'secure') item.secure = true;
         else if (key === 'samesite') item.sameSite = val;
@@ -94,6 +106,10 @@ export async function runRequest(
     options,
     fetchImpl,
   );
+
+  if (options.cookieJar && result.response.cookies.length > 0) {
+    storeCookiesFromResponse(options.cookieJar, result.request.url, result.response.cookies);
+  }
 
   // Automatic 401 token refresh hook
   const refreshHook = collection?.on401 ?? workspace?.config.on401;
@@ -203,6 +219,7 @@ async function buildHttpRequestInit(
   collection: CollectionConfig | undefined,
   workspace: WorkspaceSnapshot | undefined,
   fetchImpl: typeof fetch,
+  cookieJar?: StoredCookie[],
 ): Promise<{
   finalUrl: string;
   method: string;
@@ -235,6 +252,18 @@ async function buildHttpRequestInit(
 
   const effectiveAuth = resolveEffectiveAuth(request, collection, workspace?.config);
   await applyAuth(effectiveAuth, vars, headers, urlObj.searchParams, fetchImpl);
+
+  if (cookieJar && cookieJar.length > 0) {
+    const existingCookieKey = Object.keys(headers).find((k) => k.toLowerCase() === 'cookie');
+    const mergedCookie = mergeCookieHeader(
+      cookieJar,
+      urlObj.toString(),
+      existingCookieKey ? headers[existingCookieKey] : undefined,
+    );
+    if (mergedCookie) {
+      headers[existingCookieKey ?? 'Cookie'] = mergedCookie;
+    }
+  }
 
   let method = request.protocol === 'graphql' ? 'POST' : request.method;
   let body: RequestInit['body'] = undefined;
@@ -340,7 +369,14 @@ async function executeHttpOrGraphql(
 
   let prepared: Awaited<ReturnType<typeof buildHttpRequestInit>>;
   try {
-    prepared = await buildHttpRequestInit(request, vars, collection, workspace, fetchImpl);
+    prepared = await buildHttpRequestInit(
+      request,
+      vars,
+      collection,
+      workspace,
+      fetchImpl,
+      options.cookieJar,
+    );
   } catch (err) {
     return {
       id: runId,
@@ -482,7 +518,14 @@ async function runSseOnce(
 ): Promise<ExecutionResult> {
   const runId = crypto.randomUUID().slice(0, 12);
   const timestamp = new Date().toISOString();
-  const prepared = await buildHttpRequestInit(request, vars, collection, workspace, fetchImpl);
+  const prepared = await buildHttpRequestInit(
+    request,
+    vars,
+    collection,
+    workspace,
+    fetchImpl,
+    options.cookieJar,
+  );
   prepared.headers['Accept'] = prepared.headers['Accept'] ?? 'text/event-stream';
 
   const captureMs = Math.min(options.timeoutMs ?? 2500, 5000);

@@ -1,11 +1,11 @@
 import { spawn } from 'node:child_process';
-import { realpathSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Command } from 'commander';
 import pc from 'picocolors';
-import { diffResponses, runRequest } from '../engine/index.js';
+import { diffResponses, runRequest, type StoredCookie } from '../engine/index.js';
 import {
   exportEnvironmentToPostman,
   exportTeskurBundle,
@@ -30,7 +30,68 @@ import {
 } from '../storage/index.js';
 import type { ExecutionResult, RequestSpec } from '../types/index.js';
 
-function openBrowser(url: string): void {
+function findChromiumBinary(): string | null {
+  const candidates: string[] = [];
+
+  if (process.platform === 'win32') {
+    const roots = [
+      process.env.PROGRAMFILES,
+      process.env['PROGRAMFILES(X86)'],
+      process.env.LOCALAPPDATA,
+    ].filter((v): v is string => Boolean(v));
+
+    const relPaths = [
+      path.join('Google', 'Chrome', 'Application', 'chrome.exe'),
+      path.join('Microsoft', 'Edge', 'Application', 'msedge.exe'),
+      path.join('BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe'),
+      path.join('Vivaldi', 'Application', 'vivaldi.exe'),
+    ];
+    for (const rel of relPaths) {
+      for (const root of roots) {
+        candidates.push(path.join(root, rel));
+      }
+    }
+  } else if (process.platform === 'darwin') {
+    candidates.push(
+      '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+      '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+      '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
+      '/Applications/Chromium.app/Contents/MacOS/Chromium',
+    );
+  } else {
+    const pathDirs = (process.env.PATH ?? '').split(path.delimiter).filter(Boolean);
+    const bins = [
+      'google-chrome',
+      'google-chrome-stable',
+      'chromium',
+      'chromium-browser',
+      'microsoft-edge',
+      'brave-browser',
+    ];
+    for (const bin of bins) {
+      for (const dir of pathDirs) {
+        candidates.push(path.join(dir, bin));
+      }
+    }
+  }
+
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+function openBrowser(url: string, mode: 'app' | 'tab' = 'app'): 'app' | 'tab' {
+  if (mode === 'app') {
+    const chromium = findChromiumBinary();
+    if (chromium) {
+      spawn(chromium, [`--app=${url}`], { detached: true, stdio: 'ignore' }).unref();
+      return 'app';
+    }
+  }
+
   const platform = process.platform;
   if (platform === 'win32') {
     spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore' }).unref();
@@ -39,6 +100,7 @@ function openBrowser(url: string): void {
   } else {
     spawn('xdg-open', [url], { detached: true, stdio: 'ignore' }).unref();
   }
+  return 'tab';
 }
 
 function formatMethodBadge(method: string): string {
@@ -109,7 +171,7 @@ export function createProgram(): Command {
     .description(
       'Ultra-lightweight, Git-first collaborative backend API & protocol testing tool',
     )
-    .version('0.2.0');
+    .version('0.3.0');
 
   program
     .command('init')
@@ -187,12 +249,14 @@ export function createProgram(): Command {
         }
 
         const results: ExecutionResult[] = [];
+        const cookieJar: StoredCookie[] = [];
         let failures = 0;
 
         for (const req of toRun) {
           const result = await runRequest(req, {
             environment: envName,
             runtimeVars,
+            cookieJar,
             workspace: ws,
             rootDir,
             timeoutMs: Number.parseInt(opts.timeout, 10) || 30000,
@@ -469,6 +533,7 @@ export function createProgram(): Command {
     .option('--tunnel <provider>', 'Tunnel provider: auto | cloudflared | localhost-run | pinggy', 'auto')
     .option('--collaborative', 'Allow remote viewers to save/edit requests while sharing online')
     .option('--share-token <token>', 'Custom access token for online share session')
+    .option('--tab', 'Open UI in a regular browser tab instead of a standalone app window')
     .option('--no-open', 'Do not open browser automatically')
     .action(
       async (opts: {
@@ -478,6 +543,7 @@ export function createProgram(): Command {
         tunnel: string;
         collaborative?: boolean;
         shareToken?: string;
+        tab?: boolean;
         open: boolean;
       }) => {
         const rootDir = await findWorkspaceRoot();
@@ -507,7 +573,10 @@ export function createProgram(): Command {
         }
 
         if (opts.open) {
-          openBrowser(server.localUrl);
+          const openedMode = openBrowser(server.localUrl, opts.tab ? 'tab' : 'app');
+          if (openedMode === 'app') {
+            console.log(pc.dim('Opened in standalone app window (pass --tab to open in a browser tab).'));
+          }
         }
       },
     );

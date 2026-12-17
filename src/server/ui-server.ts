@@ -12,18 +12,22 @@ import {
   interpolateString,
   introspectGraphQL,
   mergeVariableScopes,
+  pruneExpiredCookies,
   runRequest,
+  type StoredCookie,
 } from '../engine/index.js';
 import {
   exportEnvironmentToPostman,
   exportTeskurBundle,
   exportToPostmanCollection,
+  generateCodeSnippet,
   importFromOpenApi,
   importFromPostmanCollection,
   importFromPostmanEnvironment,
   importTeskurBundle,
   parseCurl,
   toCurl,
+  type CodeSnippetLanguage,
 } from '../interop/index.js';
 import {
   SecretGuardError,
@@ -92,6 +96,7 @@ const MIME_TYPES: Record<string, string> = {
   '.js': 'application/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.ico': 'image/x-icon',
@@ -235,6 +240,7 @@ export async function startUiServer(
   const webDir = await resolveWebDistDir(options.webDistDir);
 
   const runtimeVarsByEnv = new Map<string, Record<string, string>>();
+  const cookieJarByEnv = new Map<string, StoredCookie[]>();
   const sseClients = new Set<http.ServerResponse>();
 
   let activeTunnel: ActiveTunnel | null = null;
@@ -342,7 +348,12 @@ export async function startUiServer(
   const isMutatingEndpoint = (method: string, pathname: string): boolean => {
     if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return false;
     // Running requests & viewing diff/introspect is allowed; mutating workspace files is guarded
-    if (pathname === '/api/run' || pathname === '/api/graphql/introspect' || pathname === '/api/export/curl') {
+    if (
+      pathname === '/api/run' ||
+      pathname === '/api/graphql/introspect' ||
+      pathname === '/api/export/curl' ||
+      pathname === '/api/export/snippet'
+    ) {
       return false;
     }
     return true;
@@ -636,11 +647,14 @@ export async function startUiServer(
         const envName = body.environment ?? ws.config.defaultEnvironment ?? 'local';
         const sessionVars = runtimeVarsByEnv.get(envName) ?? {};
         const mergedRuntime = { ...sessionVars, ...(body.runtimeVars ?? {}) };
+        const cookieJar = cookieJarByEnv.get(envName) ?? [];
+        cookieJarByEnv.set(envName, cookieJar);
         const reqSpec = RequestSpecSchema.parse(body.request);
 
         const result = await runRequest(reqSpec, {
           environment: envName,
           runtimeVars: mergedRuntime,
+          cookieJar,
           workspace: ws,
           rootDir,
           saveHistory: body.saveHistory !== false,
@@ -650,7 +664,38 @@ export async function startUiServer(
         sendJson(res, 200, {
           result,
           runtimeVars: isOwner ? mergedRuntime : {},
+          cookieCount: cookieJar.length,
         });
+        return;
+      }
+
+      if (method === 'GET' && pathname === '/api/cookies') {
+        const ws = await loadWorkspace(rootDir);
+        const envName = parsedUrl.searchParams.get('env') ?? ws.config.defaultEnvironment ?? 'local';
+        const jar = cookieJarByEnv.get(envName) ?? [];
+        pruneExpiredCookies(jar);
+        const cookies = isOwner
+          ? jar
+          : jar.map((c) => ({ ...c, value: maskSecretValue(c.value) }));
+        sendJson(res, 200, { environment: envName, cookies });
+        return;
+      }
+
+      if (method === 'DELETE' && pathname === '/api/cookies') {
+        const ws = await loadWorkspace(rootDir);
+        const envName = parsedUrl.searchParams.get('env') ?? ws.config.defaultEnvironment ?? 'local';
+        const targetName = parsedUrl.searchParams.get('name');
+        const targetDomain = parsedUrl.searchParams.get('domain');
+        if (targetName && targetDomain) {
+          const jar = cookieJarByEnv.get(envName) ?? [];
+          cookieJarByEnv.set(
+            envName,
+            jar.filter((c) => !(c.name === targetName && c.domain === targetDomain)),
+          );
+        } else {
+          cookieJarByEnv.set(envName, []);
+        }
+        sendJson(res, 200, { cookies: cookieJarByEnv.get(envName) ?? [] });
         return;
       }
 
@@ -823,6 +868,28 @@ export async function startUiServer(
             ? mergeVariableScopes(envData?.merged, runtimeVarsByEnv.get(envName))
             : {};
         sendJson(res, 200, { curl: toCurl(body.request, vars) });
+        return;
+      }
+
+      if (method === 'POST' && pathname === '/api/export/snippet') {
+        const body = await readJsonBody<{
+          request: RequestSpec;
+          language?: CodeSnippetLanguage;
+          environment?: string;
+          resolveVars?: boolean;
+        }>(req);
+        const ws = await loadWorkspace(rootDir);
+        const envName = body.environment ?? ws.config.defaultEnvironment ?? 'local';
+        const envData = ws.environments.find((e) => e.name === envName);
+        const vars =
+          body.resolveVars && isOwner
+            ? mergeVariableScopes(envData?.merged, runtimeVarsByEnv.get(envName))
+            : {};
+        const language = body.language ?? 'curl';
+        sendJson(res, 200, {
+          language,
+          code: generateCodeSnippet(body.request, language, vars),
+        });
         return;
       }
 
