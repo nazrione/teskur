@@ -503,17 +503,17 @@ export function App() {
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Global Toolbar */}
-      <header className="flex h-13 sm:h-14 shrink-0 items-center justify-between gap-2 sm:gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 sm:px-4">
+      {/* Global M3 Top App Bar */}
+      <header className="flex h-14 shrink-0 items-center justify-between gap-2 sm:gap-3 bg-[var(--bg-chrome)] px-3.5 sm:px-5 border-b border-[var(--border-subtle)]">
         {/* Left: Product & Project */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             <img
               src="/logo.png"
               alt="Teskur logo"
-              className="h-7 w-7 rounded-[7px] object-contain shrink-0"
+              className="h-7 w-7 rounded-xl object-contain shrink-0"
             />
-            <span className="text-base sm:text-[17px] leading-6 font-bold tracking-[-0.025em] text-[var(--text-primary)]">
+            <span className="text-base sm:text-[17px] leading-6 font-bold tracking-[-0.02em] text-[var(--text-primary)]">
               Teskur
             </span>
           </div>
@@ -529,7 +529,7 @@ export function App() {
             )}
 
           <span
-            className="hidden xl:inline-flex items-center gap-[5px] rounded-[5px] border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-[7px] py-[2px] text-[11px] font-medium text-[var(--text-secondary)] shrink-0"
+            className="hidden xl:inline-flex items-center gap-[5px] rounded-full bg-[var(--bg-muted)] px-2.5 py-[3px] text-[11px] font-medium text-[var(--text-secondary)] shrink-0"
             title="Live .teskur/ YAML sync active"
           >
             <GitBranch className="h-[13px] w-[13px]" />
@@ -537,16 +537,17 @@ export function App() {
           </span>
         </div>
 
-        {/* Center: Command Search */}
+        {/* Center: M3 Search Bar Pill */}
         <button
           onClick={() => setPaletteOpen(true)}
-          className="hidden md:flex h-[34px] w-[220px] lg:w-[284px] items-center justify-between rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-chrome)] px-[9px] text-xs text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer transition-colors shrink-0"
+          style={{ boxShadow: 'var(--shadow-card)' }}
+          className="hidden md:flex h-9 w-[230px] lg:w-[300px] items-center justify-between rounded-full bg-[var(--bg-surface)] px-3.5 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] cursor-pointer transition-all shrink-0"
         >
           <span className="flex items-center gap-2 truncate">
             <Search className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
-            <span className="truncate">Jump to endpoint or command…</span>
+            <span className="truncate">Search endpoints or commands…</span>
           </span>
-          <kbd className="rounded-[4px] bg-[var(--bg-surface)] px-[7px] py-[2px] font-sans text-[11px] font-medium text-[var(--text-secondary)] shrink-0">
+          <kbd className="rounded-full bg-[var(--bg-muted)] px-2 py-[2px] font-sans text-[11px] font-medium text-[var(--text-secondary)] shrink-0">
             ⌘K
           </kbd>
         </button>
@@ -563,9 +564,9 @@ export function App() {
             <Search className="h-4 w-4 text-[var(--text-secondary)]" />
           </Button>
 
-          {/* Environment Selector */}
-          <div className="flex h-[34px] items-center gap-1.5 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] pl-[9px] pr-1">
-            <Globe className="h-4 w-4 text-[var(--text-secondary)] shrink-0" />
+          {/* Environment Selector Pill */}
+          <div className="flex h-[34px] items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] pl-3 pr-1.5">
+            <Globe className="h-4 w-4 text-[var(--accent)] shrink-0" />
             <CustomSelect
               compact
               value={activeEnv}
@@ -767,10 +768,10 @@ export function App() {
                                 key={key}
                                 onClick={() => selectRequest(req)}
                                 className={cn(
-                                  'group flex h-[38px] items-center justify-between gap-2 rounded-[6px] px-3 text-[13px] cursor-pointer transition-colors',
+                                  'group flex h-9 items-center justify-between gap-2 rounded-full px-3.5 text-[13px] cursor-pointer transition-all',
                                   active
                                     ? 'bg-[var(--bg-selected)] text-[var(--text-primary)] font-semibold'
-                                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]/70 hover:text-[var(--text-primary)]',
+                                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]',
                                 )}
                               >
                                 <div className="flex items-center gap-[9px] min-w-0">
@@ -934,10 +935,10 @@ export function App() {
                       }
                     }}
                     className={cn(
-                      'group flex h-[37px] min-w-[140px] max-w-[205px] items-center gap-[9px] rounded-t-[7px] border-x border-t px-[11px] text-xs cursor-pointer transition-colors shrink-0',
+                      'group flex h-[38px] min-w-[140px] max-w-[205px] items-center gap-[9px] rounded-t-2xl border-x border-t px-3.5 text-xs cursor-pointer transition-all shrink-0',
                       active
-                        ? 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] font-semibold -mb-px pb-[1px]'
-                        : 'border-transparent bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]/60 hover:text-[var(--text-primary)]',
+                        ? 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--accent)] font-semibold -mb-px pb-[1px]'
+                        : 'border-transparent bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]/70 hover:text-[var(--text-primary)]',
                     )}
                   >
                     <span

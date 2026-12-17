@@ -172,7 +172,7 @@ export function CommandPalette({
     >
       <div
         style={{ boxShadow: 'var(--shadow-popover)' }}
-        className="w-full max-w-xl rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] overflow-hidden"
+        className="w-full max-w-xl rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] overflow-hidden"
       >
         <div className="flex items-center gap-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-4 py-3">
           <Search className="h-4 w-4 text-[var(--text-muted)]" />
@@ -203,7 +203,7 @@ export function CommandPalette({
                 onClick={entry.run}
                 onMouseEnter={() => setSelectedIndex(idx)}
                 className={cn(
-                  'flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors cursor-pointer',
+                  'flex w-full items-center justify-between gap-3 rounded-full px-3.5 py-2 text-left transition-colors cursor-pointer',
                   idx === selectedIndex
                     ? 'bg-[var(--accent-soft)] text-[var(--text-primary)]'
                     : 'text-[var(--text-secondary)] hover:bg-[var(--bg-muted)]',

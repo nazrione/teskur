@@ -166,7 +166,7 @@ export function ResponsePane({
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 shrink-0">
           <span
             className={cn(
-              'inline-flex items-center rounded-[5px] border px-1.5 py-[1px] font-mono text-[11px] font-medium tabular-nums max-w-full truncate',
+              'inline-flex items-center rounded-full border px-2.5 py-[2px] font-mono text-[11px] font-semibold tabular-nums max-w-full truncate',
               getStatusColor(result.response.status),
             )}
           >
@@ -204,8 +204,11 @@ export function ResponsePane({
       {/* Empty State when no response and not viewing diff */}
       {!result && !showingDiff ? (
         <div className="flex flex-1 flex-col items-center justify-center p-5 pb-10 text-center overflow-auto">
-          <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[var(--bg-selected)] mb-2.5 shrink-0">
-            <Clock className="h-5 w-5 text-[var(--accent)]" />
+          <div
+            style={{ boxShadow: 'var(--shadow-card)' }}
+            className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--bg-selected)] mb-3 shrink-0"
+          >
+            <Clock className="h-6 w-6 text-[var(--accent)]" />
           </div>
           <div className="text-[14px] leading-5 font-semibold text-[var(--text-primary)]">
             Ready to execute

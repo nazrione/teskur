@@ -151,10 +151,10 @@ export function RequestPane({
               </span>
               <span
                 className={cn(
-                  'inline-flex items-center gap-1 rounded-[4px] px-1.5 py-[1px] text-[10px] font-semibold capitalize shrink-0',
+                  'inline-flex items-center gap-1 rounded-full px-2 py-[2px] text-[10px] font-semibold capitalize shrink-0',
                   statusValue === 'ready' && 'bg-[var(--bg-ready)] text-[var(--text-ready)]',
                   statusValue === 'wip' &&
-                    'bg-amber-500/12 text-amber-700 dark:text-amber-300',
+                    'bg-amber-500/15 text-amber-800 dark:text-amber-200',
                   statusValue === 'deprecated' &&
                     'bg-[var(--bg-muted)] text-[var(--text-muted)] line-through',
                 )}
@@ -244,9 +244,12 @@ export function RequestPane({
           </div>
         </div>
 
-        {/* Request Composer Row — container-responsive, zero caret desync */}
-        <div className="flex flex-col @[460px]:flex-row items-stretch @[460px]:items-center gap-2">
-          <div className="flex flex-1 flex-wrap @[360px]:flex-nowrap items-center rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-chrome)] min-h-[40px] focus-within:border-[var(--accent)] focus-within:ring-2 focus-within:ring-[var(--accent)]/20 transition-all min-w-0">
+        {/* Material Elevated Request Composer */}
+        <div className="flex flex-col @[460px]:flex-row items-stretch @[460px]:items-center gap-2.5">
+          <div
+            style={{ boxShadow: 'var(--shadow-card)' }}
+            className="flex flex-1 flex-wrap @[360px]:flex-nowrap items-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] min-h-[42px] focus-within:border-[var(--accent)] focus-within:ring-2 focus-within:ring-[var(--accent)]/25 transition-all min-w-0 px-1"
+          >
             <div className="flex items-center shrink-0">
               <CustomSelect
                 value={request.protocol}
@@ -332,7 +335,7 @@ export function RequestPane({
               onClick={onSend}
               disabled={sending}
               title="Send Request (Cmd/Ctrl+Enter)"
-              className="h-[40px] min-w-[84px] px-4 shrink-0"
+              className="h-[42px] min-w-[92px] px-5 shrink-0"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
               {sending ? 'Sending...' : 'Send'}

@@ -14,18 +14,18 @@ export function Button({
   return (
     <button
       className={cn(
-        'inline-flex items-center justify-center gap-[7px] rounded-[7px] font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40 disabled:pointer-events-none disabled:opacity-45 cursor-pointer select-none',
+        'inline-flex items-center justify-center gap-[7px] rounded-full font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40 disabled:pointer-events-none disabled:opacity-45 cursor-pointer select-none',
         variant === 'primary' &&
-          'bg-[var(--accent)] text-[var(--accent-foreground)] hover:bg-[var(--accent-hover)] active:scale-[0.99]',
+          'bg-[var(--accent)] text-[var(--accent-foreground)] shadow-sm hover:bg-[var(--accent-hover)] hover:shadow active:scale-[0.98]',
         variant === 'secondary' &&
-          'border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)]',
+          'border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)] hover:border-[var(--border-strong)]',
         variant === 'ghost' &&
           'text-[var(--text-secondary)] hover:bg-[var(--bg-muted)] hover:text-[var(--text-primary)]',
         variant === 'danger' &&
-          'border border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20',
-        size === 'xs' && 'h-[30px] px-2.5 text-xs',
-        size === 'sm' && 'h-[34px] px-[10px] text-xs',
-        size === 'md' && 'h-[38px] px-3.5 text-xs',
+          'border border-rose-500/30 bg-rose-500/12 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20',
+        size === 'xs' && 'h-[30px] px-3 text-xs',
+        size === 'sm' && 'h-[34px] px-3.5 text-xs',
+        size === 'md' && 'h-[40px] px-4 text-xs',
         className,
       )}
       {...props}
@@ -37,7 +37,7 @@ export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInp
   return (
     <input
       className={cn(
-        'h-[34px] w-full rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20',
+        'h-[36px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20',
         className,
       )}
       {...props}
@@ -141,8 +141,8 @@ export function CustomSelect<T extends string = string>({
         disabled={disabled}
         onClick={() => !disabled && setOpen((v) => !v)}
         className={cn(
-          'flex w-full items-center justify-between gap-1.5 rounded-[7px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 cursor-pointer disabled:opacity-50 disabled:pointer-events-none',
-          compact ? 'h-7 px-2 text-xs' : 'h-[34px] px-2.5',
+          'flex w-full items-center justify-between gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]/20 cursor-pointer disabled:opacity-50 disabled:pointer-events-none',
+          compact ? 'h-7 px-2.5 text-xs' : 'h-[36px] px-3',
           selected?.colorClass,
         )}
       >
@@ -159,7 +159,7 @@ export function CustomSelect<T extends string = string>({
         <div
           style={{ boxShadow: 'var(--shadow-popover)' }}
           className={cn(
-            'absolute z-50 mt-1 min-w-[160px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 backdrop-blur-md',
+            'absolute z-50 mt-1.5 min-w-[172px] w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1.5',
             menuAlign === 'right' ? 'right-0' : 'left-0',
           )}
         >
@@ -228,11 +228,11 @@ export function Modal({
       <div
         style={{ boxShadow: 'var(--shadow-popover)' }}
         className={cn(
-          'w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] overflow-hidden flex flex-col max-h-[86vh]',
+          'w-full rounded-[28px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] overflow-hidden flex flex-col max-h-[86vh]',
           maxWidth,
         )}
       >
-        <div className="flex items-start justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-chrome)] px-5 py-3.5">
+        <div className="flex items-start justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-chrome)] px-6 py-4">
           <div>
             <h2 className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
               {title}
