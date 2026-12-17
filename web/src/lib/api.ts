@@ -1,9 +1,11 @@
 import type {
+  CodeSnippetLanguage,
   CollectionConfig,
   ExecutionResult,
   RequestSpec,
   ResponseDiffResult,
   ShareStatusPayload,
+  StoredCookie,
   TunnelProvider,
   WorkspacePayload,
 } from '../types';
@@ -52,10 +54,24 @@ export const api = {
       body: JSON.stringify({ scope, variables, allowSecretsInShared }),
     }),
   runRequest: (request: RequestSpec, environment: string, runtimeVars?: Record<string, string>) =>
-    apiJson<{ result: ExecutionResult; runtimeVars: Record<string, string> }>('/api/run', {
+    apiJson<{ result: ExecutionResult; runtimeVars: Record<string, string>; cookieCount?: number }>('/api/run', {
       method: 'POST',
       body: JSON.stringify({ request, environment, runtimeVars }),
     }),
+  getCookies: (environment: string) =>
+    apiJson<{ environment: string; cookies: StoredCookie[] }>(
+      `/api/cookies?env=${encodeURIComponent(environment)}`,
+    ),
+  clearCookies: (environment: string, target?: { name: string; domain: string }) => {
+    const qs = new URLSearchParams({ env: environment });
+    if (target) {
+      qs.set('name', target.name);
+      qs.set('domain', target.domain);
+    }
+    return apiJson<{ cookies: StoredCookie[] }>(`/api/cookies?${qs.toString()}`, {
+      method: 'DELETE',
+    });
+  },
   introspectGraphQL: (url: string, headers: Record<string, string>, environment: string) =>
     apiJson<unknown>('/api/graphql/introspect', {
       method: 'POST',
@@ -105,6 +121,16 @@ export const api = {
     apiJson<{ curl: string }>('/api/export/curl', {
       method: 'POST',
       body: JSON.stringify({ request, environment, resolveVars }),
+    }),
+  exportSnippet: (
+    request: RequestSpec,
+    language: CodeSnippetLanguage,
+    environment: string,
+    resolveVars = false,
+  ) =>
+    apiJson<{ language: CodeSnippetLanguage; code: string }>('/api/export/snippet', {
+      method: 'POST',
+      body: JSON.stringify({ request, language, environment, resolveVars }),
     }),
   getShareStatus: () => apiJson<ShareStatusPayload>('/api/share'),
   startShare: (provider: TunnelProvider, mode: 'readonly' | 'collaborative') =>

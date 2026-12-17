@@ -194,3 +194,17 @@ export interface ResponseDiffResult {
   jsonDiffs: Array<{ path: string; kind: 'added' | 'removed' | 'changed'; left?: unknown; right?: unknown }>;
   lineDiff: Array<{ type: 'equal' | 'added' | 'removed'; text: string; leftLine?: number; rightLine?: number }>;
 }
+
+export type CodeSnippetLanguage = 'curl' | 'fetch' | 'axios' | 'python' | 'go' | 'php';
+
+export interface StoredCookie {
+  name: string;
+  value: string;
+  domain: string;
+  hostOnly: boolean;
+  path: string;
+  expiresAt?: number;
+  httpOnly?: boolean;
+  secure?: boolean;
+  sameSite?: string;
+}

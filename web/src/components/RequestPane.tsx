@@ -58,6 +58,7 @@ export function RequestPane({
   onConnectStream,
   onDisconnectStream,
   onSendWsMessage,
+  onOpenCodeSnippet,
   onNotify,
 }: {
   request: RequestSpec;
@@ -74,6 +75,7 @@ export function RequestPane({
   onConnectStream: () => void;
   onDisconnectStream: () => void;
   onSendWsMessage: (payload: string) => void;
+  onOpenCodeSnippet?: () => void;
   onNotify: (msg: string, tone?: 'success' | 'error' | 'info') => void;
 }) {
   const [tab, setTab] = useState<'params' | 'headers' | 'auth' | 'body' | 'tests' | 'meta'>(
@@ -203,13 +205,24 @@ export function RequestPane({
               </span>
             )}
             <div className="flex items-center gap-1.5">
-              <Button variant="ghost" size="xs" onClick={handleCopyCurl} title="Copy as cURL">
+              {onOpenCodeSnippet && (
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  onClick={onOpenCodeSnippet}
+                  title="Generate Code Snippet (cURL, Fetch, Axios, Python, Go, PHP)"
+                >
+                  <Code2 className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Code</span>
+                </Button>
+              )}
+              <Button variant="ghost" size="xs" onClick={handleCopyCurl} title="Quick copy cURL">
                 {copiedCurl ? (
                   <Check className="h-3.5 w-3.5 text-[var(--text-ready)]" />
                 ) : (
                   <Copy className="h-3.5 w-3.5" />
                 )}
-                <span className="hidden sm:inline">Copy cURL</span>
+                <span className="hidden md:inline">cURL</span>
               </Button>
               <Button
                 variant="secondary"

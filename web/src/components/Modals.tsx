@@ -1,29 +1,37 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
+  CheckCircle2,
+  Code2,
+  Cookie,
   Copy,
   Download,
   FolderPlus,
   Globe,
   Lock,
+  Play,
   Plus,
   RefreshCw,
   ShieldCheck,
   Square,
   Trash2,
   Upload,
+  XCircle,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { cn, getMethodTextColor, slugify } from '../lib/utils';
 import type {
   AuthConfig,
+  CodeSnippetLanguage,
   CollectionConfig,
+  ExecutionResult,
   HttpMethod,
   LoadedEnvironment,
   Protocol,
   RequestSpec,
   ShareStatusPayload,
+  StoredCookie,
   TunnelProvider,
 } from '../types';
 import { Button, Checkbox, CustomSelect, Input, Modal } from './ui';
@@ -1239,6 +1247,522 @@ export function OnlineShareModal({
             </div>
           </>
         )}
+      </div>
+    </Modal>
+  );
+}
+
+const SNIPPET_LANGS: Array<{ id: CodeSnippetLanguage; label: string }> = [
+  { id: 'curl', label: 'cURL' },
+  { id: 'fetch', label: 'JS Fetch' },
+  { id: 'axios', label: 'Axios' },
+  { id: 'python', label: 'Python' },
+  { id: 'go', label: 'Go' },
+  { id: 'php', label: 'PHP' },
+];
+
+export function CodeSnippetModal({
+  open,
+  onClose,
+  request,
+  activeEnv,
+  onNotify,
+}: {
+  open: boolean;
+  onClose: () => void;
+  request: RequestSpec | null;
+  activeEnv: string;
+  onNotify: (msg: string, tone?: 'success' | 'error' | 'info') => void;
+}) {
+  const [language, setLanguage] = useState<CodeSnippetLanguage>('curl');
+  const [resolveVars, setResolveVars] = useState(false);
+  const [code, setCode] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!open || !request) return;
+    let cancelled = false;
+    setLoading(true);
+    api
+      .exportSnippet(request, language, activeEnv, resolveVars)
+      .then((res) => {
+        if (!cancelled) setCode(res.code);
+      })
+      .catch((err) => {
+        if (!cancelled) setCode(`// Error generating snippet: ${(err as Error).message}`);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, request, language, activeEnv, resolveVars]);
+
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(code);
+    setCopied(true);
+    onNotify(`Copied ${language.toUpperCase()} snippet to clipboard`, 'info');
+    setTimeout(() => setCopied(false), 1500);
+  };
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Generate Code Snippet"
+      subtitle={request ? `${request.method} ${request.url}` : ''}
+      maxWidth="max-w-2xl"
+    >
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5">
+          <div className="flex flex-wrap gap-1">
+            {SNIPPET_LANGS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setLanguage(item.id)}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-[7px] px-2.5 py-1.5 text-xs font-medium cursor-pointer transition-colors',
+                  language === item.id
+                    ? 'bg-[var(--accent)] text-[var(--accent-foreground)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-muted)]',
+                )}
+              >
+                <Code2 className="h-3 w-3" />
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)] cursor-pointer">
+            <Checkbox checked={resolveVars} onChange={setResolveVars} />
+            Resolve <code className="font-mono">{'{{VAR}}'}</code> ({activeEnv})
+          </label>
+        </div>
+
+        <pre className="max-h-[340px] overflow-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-code)] p-3.5 font-mono text-[11px] leading-relaxed text-[var(--text-primary)] whitespace-pre">
+          {loading ? 'Generating snippet...' : code}
+        </pre>
+
+        <div className="flex justify-end gap-2 pt-1">
+          <Button variant="secondary" onClick={onClose}>
+            Close
+          </Button>
+          <Button variant="primary" onClick={handleCopy} disabled={loading || !code}>
+            {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? 'Copied' : 'Copy Code'}
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+export function CookieJarModal({
+  open,
+  onClose,
+  activeEnv,
+  onUpdated,
+  onNotify,
+}: {
+  open: boolean;
+  onClose: () => void;
+  activeEnv: string;
+  onUpdated: (count: number) => void;
+  onNotify: (msg: string, tone?: 'success' | 'error' | 'info') => void;
+}) {
+  const [cookies, setCookies] = useState<StoredCookie[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const res = await api.getCookies(activeEnv);
+      setCookies(res.cookies);
+      onUpdated(res.cookies.length);
+    } catch (err) {
+      onNotify((err as Error).message, 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (open) void load();
+  }, [open, activeEnv]);
+
+  const handleClearAll = async () => {
+    const res = await api.clearCookies(activeEnv);
+    setCookies(res.cookies);
+    onUpdated(0);
+    onNotify(`Cleared session cookies for "${activeEnv}"`, 'info');
+  };
+
+  const handleDeleteOne = async (cookie: StoredCookie) => {
+    const res = await api.clearCookies(activeEnv, {
+      name: cookie.name,
+      domain: cookie.domain,
+    });
+    setCookies(res.cookies);
+    onUpdated(res.cookies.length);
+  };
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={`Cookie Jar (${activeEnv})`}
+      subtitle="Automatically captures Set-Cookie headers and sends matching session cookies on subsequent requests."
+      maxWidth="max-w-2xl"
+    >
+      <div className="space-y-3">
+        {loading ? (
+          <div className="py-6 text-center text-xs text-[var(--text-muted)]">Loading cookies...</div>
+        ) : cookies.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-6 text-center space-y-1.5">
+            <Cookie className="mx-auto h-6 w-6 text-[var(--text-muted)]" />
+            <div className="text-xs font-medium text-[var(--text-primary)]">No active cookies</div>
+            <p className="text-[11px] text-[var(--text-muted)]">
+              Responses returning <code>Set-Cookie</code> headers in the <strong>{activeEnv}</strong>{' '}
+              environment will appear here automatically.
+            </p>
+          </div>
+        ) : (
+          <div className="max-h-[320px] overflow-auto rounded-xl border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
+            {cookies.map((c) => (
+              <div
+                key={`${c.domain}:${c.path}:${c.name}`}
+                className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs bg-[var(--bg-surface)]"
+              >
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-mono font-semibold text-[var(--text-primary)]">{c.name}</span>
+                    <span className="font-mono text-[10px] rounded bg-[var(--bg-muted)] px-1.5 py-0.5 text-[var(--text-secondary)]">
+                      {c.domain}
+                      {c.path}
+                    </span>
+                    {c.httpOnly && (
+                      <span className="rounded bg-indigo-500/12 px-1.5 py-0.5 text-[10px] font-medium text-indigo-600 dark:text-indigo-300">
+                        HttpOnly
+                      </span>
+                    )}
+                    {c.secure && (
+                      <span className="rounded bg-emerald-500/12 px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-300">
+                        Secure
+                      </span>
+                    )}
+                  </div>
+                  <div className="truncate font-mono text-[11px] text-[var(--text-muted)]">
+                    {c.value}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleDeleteOne(c)}
+                  className="rounded p-1 text-[var(--text-muted)] hover:bg-rose-500/10 hover:text-rose-500 cursor-pointer shrink-0"
+                  title="Delete cookie"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)]">
+          <Button
+            variant="danger"
+            onClick={() => void handleClearAll()}
+            disabled={cookies.length === 0}
+          >
+            <Trash2 className="h-3.5 w-3.5" /> Clear All
+          </Button>
+          <Button variant="secondary" onClick={onClose}>
+            Close
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+interface RunnerRow {
+  request: RequestSpec;
+  status: 'pending' | 'running' | 'passed' | 'failed';
+  result?: ExecutionResult;
+}
+
+export function CollectionRunnerModal({
+  open,
+  onClose,
+  collection,
+  requests,
+  activeEnv,
+  runtimeVars,
+  onStepResult,
+  onInspectRequest,
+}: {
+  open: boolean;
+  onClose: () => void;
+  collection: CollectionConfig | null;
+  requests: RequestSpec[];
+  activeEnv: string;
+  runtimeVars: Record<string, string>;
+  onStepResult: (
+    requestKey: string,
+    result: ExecutionResult,
+    nextRuntime: Record<string, string>,
+    cookieCount?: number,
+  ) => void;
+  onInspectRequest: (req: RequestSpec) => void;
+}) {
+  const [rows, setRows] = useState<RunnerRow[]>([]);
+  const [running, setRunning] = useState(false);
+  const [bailOnError, setBailOnError] = useState(false);
+  const cancelledRef = useRef(false);
+
+  const colRequests = collection
+    ? requests.filter((r) => r.collection === collection.id)
+    : [];
+
+  useEffect(() => {
+    if (open && collection) {
+      cancelledRef.current = false;
+      setRunning(false);
+      setRows(
+        requests
+          .filter((r) => r.collection === collection.id)
+          .map((request) => ({ request, status: 'pending' })),
+      );
+    }
+  }, [open, collection?.id]);
+
+  if (!collection) return null;
+
+  const startRun = async () => {
+    cancelledRef.current = false;
+    setRunning(true);
+    let currentRuntime = { ...runtimeVars };
+    const initialRows: RunnerRow[] = colRequests.map((request) => ({
+      request,
+      status: 'pending',
+    }));
+    setRows(initialRows);
+
+    for (let i = 0; i < colRequests.length; i++) {
+      if (cancelledRef.current) break;
+      const req = colRequests[i];
+      setRows((prev) =>
+        prev.map((row, idx) => (idx === i ? { ...row, status: 'running' } : row)),
+      );
+
+      try {
+        const res = await api.runRequest(req, activeEnv, currentRuntime);
+        currentRuntime = res.runtimeVars;
+        const passed =
+          !res.result.error && res.result.assertions.every((a) => a.passed);
+        onStepResult(
+          `${req.collection}/${req.id}`,
+          res.result,
+          res.runtimeVars,
+          res.cookieCount,
+        );
+        setRows((prev) =>
+          prev.map((row, idx) =>
+            idx === i
+              ? { ...row, status: passed ? 'passed' : 'failed', result: res.result }
+              : row,
+          ),
+        );
+        if (!passed && bailOnError) break;
+      } catch (err) {
+        const failedRes: ExecutionResult = {
+          id: `err-${Date.now()}`,
+          requestId: req.id,
+          requestName: req.name,
+          collection: req.collection,
+          environment: activeEnv,
+          timestamp: new Date().toISOString(),
+          protocol: req.protocol,
+          request: { method: req.method, url: req.url, headers: {} },
+          response: {
+            status: 0,
+            statusText: 'Runner Error',
+            headers: {},
+            cookies: [],
+            body: '',
+            bodySizeBytes: 0,
+            durationMs: 0,
+            isJson: false,
+          },
+          assertions: [],
+          extracted: [],
+          error: (err as Error).message,
+        };
+        setRows((prev) =>
+          prev.map((row, idx) =>
+            idx === i ? { ...row, status: 'failed', result: failedRes } : row,
+          ),
+        );
+        if (bailOnError) break;
+      }
+    }
+
+    setRunning(false);
+  };
+
+  const stopRun = () => {
+    cancelledRef.current = true;
+  };
+
+  const completed = rows.filter((r) => r.status === 'passed' || r.status === 'failed').length;
+  const passedCount = rows.filter((r) => r.status === 'passed').length;
+  const failedCount = rows.filter((r) => r.status === 'failed').length;
+  const totalDurationMs = Math.round(
+    rows.reduce((sum, r) => sum + (r.result?.response.durationMs ?? 0), 0),
+  );
+  const progressPct = rows.length > 0 ? Math.round((completed / rows.length) * 100) : 0;
+
+  return (
+    <Modal
+      open={open}
+      onClose={() => {
+        if (running) stopRun();
+        onClose();
+      }}
+      title={`Collection Runner — ${collection.name}`}
+      subtitle={`Runs ${rows.length} request${rows.length === 1 ? '' : 's'} sequentially in "${activeEnv}" with variable & cookie chaining.`}
+      maxWidth="max-w-2xl"
+    >
+      <div className="space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3.5 py-2.5">
+          <div className="flex items-center gap-3 text-xs">
+            <span className="font-mono font-medium text-[var(--text-primary)]">
+              {completed}/{rows.length} done
+            </span>
+            <span className="inline-flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400">
+              <CheckCircle2 className="h-3.5 w-3.5" /> {passedCount} passed
+            </span>
+            <span className="inline-flex items-center gap-1 font-medium text-rose-600 dark:text-rose-400">
+              <XCircle className="h-3.5 w-3.5" /> {failedCount} failed
+            </span>
+            {totalDurationMs > 0 && (
+              <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                {totalDurationMs}ms total
+              </span>
+            )}
+          </div>
+
+          <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)] cursor-pointer">
+            <Checkbox checked={bailOnError} onChange={setBailOnError} disabled={running} />
+            Stop on first failure
+          </label>
+        </div>
+
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-muted)]">
+          <div
+            className={cn(
+              'h-full transition-all duration-200',
+              failedCount > 0 ? 'bg-rose-500' : 'bg-emerald-500',
+            )}
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+
+        <div className="max-h-[300px] overflow-auto rounded-xl border border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
+          {rows.length === 0 ? (
+            <div className="p-6 text-center text-xs text-[var(--text-muted)]">
+              No requests in this collection yet.
+            </div>
+          ) : (
+            rows.map((row) => (
+              <button
+                key={`${row.request.collection}/${row.request.id}`}
+                type="button"
+                onClick={() => {
+                  onInspectRequest(row.request);
+                  onClose();
+                }}
+                className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left text-xs bg-[var(--bg-surface)] hover:bg-[var(--bg-hover)]/60 cursor-pointer transition-colors"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span
+                    className={cn(
+                      'w-12 shrink-0 font-mono text-[10px] font-semibold uppercase',
+                      getMethodTextColor(row.request.method, row.request.protocol),
+                    )}
+                  >
+                    {row.request.protocol === 'http'
+                      ? row.request.method
+                      : row.request.protocol.toUpperCase()}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="truncate font-medium text-[var(--text-primary)]">
+                      {row.request.name}
+                    </div>
+                    <div className="truncate font-mono text-[10px] text-[var(--text-muted)]">
+                      {row.request.url}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  {row.result && (
+                    <>
+                      <span className="font-mono text-[10px] text-[var(--text-muted)] tabular-nums">
+                        {row.result.response.durationMs}ms
+                      </span>
+                      <span
+                        className={cn(
+                          'rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold',
+                          row.result.response.status >= 200 && row.result.response.status < 300
+                            ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-300'
+                            : 'bg-rose-500/12 text-rose-600 dark:text-rose-300',
+                        )}
+                      >
+                        {row.result.response.status || 'ERR'}
+                      </span>
+                    </>
+                  )}
+                  <span
+                    className={cn(
+                      'w-16 text-right text-[11px] font-semibold capitalize',
+                      row.status === 'passed' && 'text-emerald-600 dark:text-emerald-400',
+                      row.status === 'failed' && 'text-rose-600 dark:text-rose-400',
+                      row.status === 'running' && 'text-[var(--accent)] animate-pulse',
+                      row.status === 'pending' && 'text-[var(--text-muted)]',
+                    )}
+                  >
+                    {row.status}
+                  </span>
+                </div>
+              </button>
+            ))
+          )}
+        </div>
+
+        <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--border-subtle)]">
+          <Button variant="secondary" onClick={onClose}>
+            Close
+          </Button>
+          {running ? (
+            <Button variant="danger" onClick={stopRun}>
+              <Square className="h-3 w-3 fill-current" />
+              Stop Run
+            </Button>
+          ) : (
+            <Button
+              variant="primary"
+              onClick={() => void startRun()}
+              disabled={rows.length === 0}
+            >
+              <Play className="h-3.5 w-3.5 fill-current" />
+              {completed > 0 ? 'Run Again' : 'Run Collection'}
+            </Button>
+          )}
+        </div>
       </div>
     </Modal>
   );

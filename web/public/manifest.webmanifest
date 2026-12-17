@@ -1,0 +1,18 @@
+{
+  "name": "Teskur — Collaborative API Workbench",
+  "short_name": "Teskur",
+  "description": "Ultra-lightweight, Git-first collaborative backend API & protocol testing workbench.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#6366f1",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

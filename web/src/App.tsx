@@ -3,6 +3,7 @@ import {
   Activity,
   ChevronDown,
   ChevronRight,
+  Cookie,
   Folder,
   FolderPlus,
   GitBranch,
@@ -10,6 +11,7 @@ import {
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
+  Play,
   Plus,
   Search,
   Settings2,
@@ -23,8 +25,11 @@ import {
 } from 'lucide-react';
 import { CommandPalette } from './components/CommandPalette';
 import {
+  CodeSnippetModal,
+  CollectionRunnerModal,
   CollectionSettingsModal,
   ConfirmDeleteModal,
+  CookieJarModal,
   EnvironmentModal,
   ImportExportModal,
   NewCollectionModal,
@@ -56,8 +61,17 @@ function reqKey(r: Pick<RequestSpec, 'collection' | 'id'>): string {
 export function App() {
   const [workspace, setWorkspace] = useState<WorkspacePayload | null>(null);
   const [activeEnv, setActiveEnv] = useState<string>('local');
-  const [openTabs, setOpenTabs] = useState<string[]>([]);
-  const [activeTabKey, setActiveTabKey] = useState<string | null>(null);
+  const [openTabs, setOpenTabs] = useState<string[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('teskur-open-tabs') ?? '[]');
+      return Array.isArray(saved) ? saved.filter((x): x is string => typeof x === 'string') : [];
+    } catch {
+      return [];
+    }
+  });
+  const [activeTabKey, setActiveTabKey] = useState<string | null>(() => {
+    return localStorage.getItem('teskur-active-tab') || null;
+  });
   const [drafts, setDrafts] = useState<Record<string, RequestSpec>>({});
   const [dirtyMap, setDirtyMap] = useState<Record<string, boolean>>({});
   const [resultsByKey, setResultsByKey] = useState<Record<string, ExecutionResult>>({});
@@ -121,6 +135,10 @@ export function App() {
     req?: RequestSpec;
   } | null>(null);
   const [editingCollection, setEditingCollection] = useState<CollectionConfig | null>(null);
+  const [runningCollection, setRunningCollection] = useState<CollectionConfig | null>(null);
+  const [snippetModalOpen, setSnippetModalOpen] = useState(false);
+  const [cookieModalOpen, setCookieModalOpen] = useState(false);
+  const [cookieCount, setCookieCount] = useState(0);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -168,6 +186,25 @@ export function App() {
     localStorage.setItem('teskur-response-position', responsePosition);
   }, [responsePosition]);
 
+  useEffect(() => {
+    localStorage.setItem('teskur-open-tabs', JSON.stringify(openTabs));
+  }, [openTabs]);
+
+  useEffect(() => {
+    if (activeTabKey) {
+      localStorage.setItem('teskur-active-tab', activeTabKey);
+    } else {
+      localStorage.removeItem('teskur-active-tab');
+    }
+  }, [activeTabKey]);
+
+  useEffect(() => {
+    api
+      .getCookies(activeEnv)
+      .then((res) => setCookieCount(res.cookies.length))
+      .catch(() => {});
+  }, [activeEnv]);
+
   const refreshWorkspace = useCallback(async () => {
     try {
       setLoadError(null);
@@ -179,8 +216,15 @@ export function App() {
           : data.config.defaultEnvironment || data.environments[0]?.name || 'local',
       );
       if (data.requests.length > 0) {
+        const validKeys = new Set(data.requests.map(reqKey));
         setOpenTabs((tabs) => {
-          if (tabs.length > 0) return tabs;
+          const validExisting = tabs.filter((t) => validKeys.has(t));
+          if (validExisting.length > 0) {
+            setActiveTabKey((curr) =>
+              curr && validExisting.includes(curr) ? curr : validExisting[0],
+            );
+            return validExisting;
+          }
           const firstKey = reqKey(data.requests[0]);
           setActiveTabKey(firstKey);
           return [firstKey];
@@ -228,15 +272,22 @@ export function App() {
     }
   }, []);
 
-  const closeTab = (key: string, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const closeTab = (key: string, e?: React.MouseEvent) => {
+    e?.stopPropagation();
     setOpenTabs((prev) => {
+      const idx = prev.indexOf(key);
       const next = prev.filter((k) => k !== key);
       if (activeTabKey === key) {
-        setActiveTabKey(next[next.length - 1] ?? null);
+        const fallback = next[Math.min(idx, next.length - 1)] ?? null;
+        setActiveTabKey(fallback);
       }
       return next;
     });
+  };
+
+  const closeOtherTabs = () => {
+    if (!activeTabKey) return;
+    setOpenTabs([activeTabKey]);
   };
 
   const handleRequestChange = (next: RequestSpec) => {
@@ -264,12 +315,13 @@ export function App() {
     if (!activeRequest || !activeTabKey) return;
     setSending(true);
     try {
-      const { result, runtimeVars: nextRuntime } = await api.runRequest(
+      const { result, runtimeVars: nextRuntime, cookieCount: nextCookies } = await api.runRequest(
         activeRequest,
         activeEnv,
         runtimeVars,
       );
       setRuntimeVars(nextRuntime);
+      if (typeof nextCookies === 'number') setCookieCount(nextCookies);
       setResultsByKey((prev) => ({ ...prev, [activeTabKey]: result }));
       setResponseOpen(true);
       if (typeof window !== 'undefined' && window.innerWidth < 1024) {
@@ -682,6 +734,13 @@ export function App() {
                         </button>
                         <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity pl-1">
                           <button
+                            onClick={() => setRunningCollection(col)}
+                            className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-emerald-600 dark:hover:text-emerald-400 cursor-pointer"
+                            title="Run all requests in collection"
+                          >
+                            <Play className="h-3 w-3 fill-current" />
+                          </button>
+                          <button
                             onClick={() => setNewRequestCol(col.id)}
                             className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] cursor-pointer"
                             title="Add request to collection"
@@ -868,6 +927,12 @@ export function App() {
                   <div
                     key={key}
                     onClick={() => setActiveTabKey(key)}
+                    onMouseDown={(e) => {
+                      if (e.button === 1) {
+                        e.preventDefault();
+                        closeTab(key, e);
+                      }
+                    }}
                     className={cn(
                       'group flex h-[37px] min-w-[140px] max-w-[205px] items-center gap-[9px] rounded-t-[7px] border-x border-t px-[11px] text-xs cursor-pointer transition-colors shrink-0',
                       active
@@ -904,6 +969,16 @@ export function App() {
                 <Plus className="h-4 w-4" />
               </button>
 
+              {openTabs.length > 1 && activeTabKey && (
+                <button
+                  onClick={closeOtherTabs}
+                  title="Close other tabs"
+                  className="mb-1.5 hidden sm:flex h-7 shrink-0 items-center rounded-[6px] px-2 text-[10px] font-medium text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
+                >
+                  Close others
+                </button>
+              )}
+
               {!responseOpen && (
                 <button
                   onClick={() => setResponseOpen(true)}
@@ -933,6 +1008,7 @@ export function App() {
                   onConnectStream={connectStream}
                   onDisconnectStream={disconnectStream}
                   onSendWsMessage={sendWsMessage}
+                  onOpenCodeSnippet={() => setSnippetModalOpen(true)}
                   onNotify={notify}
                 />
               </div>
@@ -1022,10 +1098,25 @@ export function App() {
           <span className="font-medium">Git-first workspace</span>
         </div>
 
-        <div className="flex items-center gap-[7px]">
-          <span className="h-1.5 w-1.5 rounded-full bg-[var(--text-ready)]" />
-          <span className="text-[var(--text-secondary)]">Environment:</span>
-          <span className="font-mono font-medium text-[var(--text-primary)]">{activeEnv}</span>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setCookieModalOpen(true)}
+            title="Inspect or clear session cookies"
+            className="inline-flex items-center gap-1.5 rounded-[5px] px-1.5 py-0.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
+          >
+            <Cookie className="h-3.5 w-3.5" />
+            <span>Cookies</span>
+            <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
+              ({cookieCount})
+            </span>
+          </button>
+
+          <div className="flex items-center gap-[7px]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--text-ready)]" />
+            <span className="text-[var(--text-secondary)]">Environment:</span>
+            <span className="font-mono font-medium text-[var(--text-primary)]">{activeEnv}</span>
+          </div>
         </div>
       </footer>
 
@@ -1123,6 +1214,44 @@ export function App() {
         onClose={() => setShareModalOpen(false)}
         onStatusChanged={refreshWorkspace}
         onNotify={notify}
+      />
+
+      <CodeSnippetModal
+        open={snippetModalOpen}
+        onClose={() => setSnippetModalOpen(false)}
+        request={activeRequest}
+        activeEnv={activeEnv}
+        onNotify={notify}
+      />
+
+      <CookieJarModal
+        open={cookieModalOpen}
+        onClose={() => setCookieModalOpen(false)}
+        activeEnv={activeEnv}
+        onUpdated={setCookieCount}
+        onNotify={notify}
+      />
+
+      <CollectionRunnerModal
+        open={Boolean(runningCollection)}
+        onClose={() => setRunningCollection(null)}
+        collection={runningCollection}
+        requests={workspace.requests}
+        activeEnv={activeEnv}
+        runtimeVars={runtimeVars}
+        onStepResult={(key, result, nextRuntime, nextCookieCount) => {
+          setResultsByKey((prev) => ({ ...prev, [key]: result }));
+          setRuntimeVars(nextRuntime);
+          if (typeof nextCookieCount === 'number') setCookieCount(nextCookieCount);
+          void refreshHistory();
+        }}
+        onInspectRequest={(req) => {
+          selectRequest(req);
+          setResponseOpen(true);
+          if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+            setMobilePane('response');
+          }
+        }}
       />
 
       <ToastContainer

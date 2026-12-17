@@ -50,19 +50,25 @@ export function Checkbox({
   onChange,
   label,
   className,
+  disabled = false,
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
   label?: string;
   className?: string;
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
       role="checkbox"
       aria-checked={checked}
-      onClick={() => onChange(!checked)}
-      className={cn('inline-flex items-center gap-2 cursor-pointer select-none group', className)}
+      disabled={disabled}
+      onClick={() => !disabled && onChange(!checked)}
+      className={cn(
+        'inline-flex items-center gap-2 cursor-pointer select-none group disabled:opacity-50 disabled:cursor-not-allowed',
+        className,
+      )}
     >
       <span
         className={cn(
