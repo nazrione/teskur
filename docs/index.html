@@ -1,0 +1,869 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Teskur Documentation — Guide &amp; CLI Reference</title>
+    <link rel="icon" type="image/png" href="./logo.png" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body data-lang="en">
+    <!-- Top App Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button
+          id="mobileMenuBtn"
+          type="button"
+          class="icon-btn mobile-menu-btn"
+          aria-label="Toggle navigation"
+        >
+          ☰
+        </button>
+        <a class="brand" href="#overview">
+          <img src="./logo.png" alt="Teskur logo" />
+          <span>Teskur</span>
+        </a>
+        <span class="version-pill">v0.3.1</span>
+      </div>
+
+      <button id="openSearchBtn" type="button" class="topbar-search" aria-label="Search docs">
+        <span class="search-label">
+          <span class="lang-en">Search docs, CLI flags, YAML…</span>
+          <span class="lang-id">Cari dokumentasi, flag CLI, YAML…</span>
+        </span>
+        <kbd>Ctrl K</kbd>
+      </button>
+
+      <div class="topbar-actions">
+        <div class="lang-switch" role="group" aria-label="Language switcher">
+          <button type="button" class="lang-btn" data-set-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-set-lang="id" aria-pressed="false">ID</button>
+        </div>
+        <button
+          id="themeToggleBtn"
+          type="button"
+          class="icon-btn"
+          aria-label="Toggle light or dark theme"
+          title="Light / Dark"
+        >
+          ☾
+        </button>
+      </div>
+    </header>
+
+    <div class="shell">
+      <!-- Left Navigation Rail -->
+      <aside id="sidebar" class="sidebar" aria-label="Documentation navigation">
+        <input
+          id="sidebarFilter"
+          type="search"
+          class="sidebar-filter"
+          placeholder="Filter sections…"
+          data-placeholder-en="Filter sections…"
+          data-placeholder-id="Filter bagian…"
+        />
+
+        <div class="nav-group">
+          <div class="nav-group-title">
+            <span class="lang-en">Getting Started</span>
+            <span class="lang-id">Memulai</span>
+          </div>
+          <a class="nav-link active" href="#overview">
+            <span class="lang-en">Overview &amp; Philosophy</span>
+            <span class="lang-id">Ringkasan &amp; Filosofi</span>
+          </a>
+          <a class="nav-link" href="#install">
+            <span class="lang-en">Installation</span>
+            <span class="lang-id">Instalasi</span>
+          </a>
+          <a class="nav-link" href="#quickstart">
+            <span class="lang-en">Quick Start</span>
+            <span class="lang-id">Mulai Cepat</span>
+          </a>
+          <a class="nav-link" href="#workspace">
+            <span class="lang-en">Git-First Storage (.teskur)</span>
+            <span class="lang-id">Penyimpanan Git-First</span>
+          </a>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-title">
+            <span class="lang-en">Core Workbench</span>
+            <span class="lang-id">Workbench &amp; Protokol</span>
+          </div>
+          <a class="nav-link" href="#workbench">
+            <span class="lang-en">Web UI &amp; Shortcuts</span>
+            <span class="lang-id">Web UI &amp; Pintasan</span>
+          </a>
+          <a class="nav-link" href="#protocols">
+            <span class="lang-en">REST, GraphQL, WS &amp; SSE</span>
+            <span class="lang-id">REST, GraphQL, WS &amp; SSE</span>
+          </a>
+          <a class="nav-link" href="#environments">
+            <span class="lang-en">Environments, Cookies &amp; Chaining</span>
+            <span class="lang-id">Environment, Cookie &amp; Chaining</span>
+          </a>
+          <a class="nav-link" href="#auth">
+            <span class="lang-en">Inherited Auth &amp; 401 Refresh</span>
+            <span class="lang-id">Auth Turunan &amp; Auto 401</span>
+          </a>
+          <a class="nav-link" href="#assertions">
+            <span class="lang-en">Assertions &amp; Testing</span>
+            <span class="lang-id">Assertion &amp; Pengujian</span>
+          </a>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-title">
+            <span class="lang-en">Team &amp; CLI</span>
+            <span class="lang-id">Tim &amp; CLI</span>
+          </div>
+          <a class="nav-link" href="#interop">
+            <span class="lang-en">Import, Export &amp; Snippets</span>
+            <span class="lang-id">Import, Export &amp; Snippet</span>
+          </a>
+          <a class="nav-link" href="#mock-diff">
+            <span class="lang-en">Mock Server &amp; Response Diff</span>
+            <span class="lang-id">Mock Server &amp; Diff</span>
+          </a>
+          <a class="nav-link" href="#share">
+            <span class="lang-en">Online Pair-Debugging</span>
+            <span class="lang-id">Share Online &amp; Kolaborasi</span>
+          </a>
+          <a class="nav-link" href="#cli">
+            <span class="lang-en">Complete CLI Reference</span>
+            <span class="lang-id">Referensi CLI Lengkap</span>
+          </a>
+        </div>
+      </aside>
+
+      <!-- Main Documentation Body -->
+      <main class="doc-main">
+        <header class="doc-header">
+          <div class="doc-eyebrow">
+            <span>Node.js &ge; 20</span>
+            <span>&middot;</span>
+            <span>CLI + Local Web UI</span>
+          </div>
+          <h1>
+            <span class="lang-en">Teskur User Guide &amp; Reference</span>
+            <span class="lang-id">Panduan &amp; Referensi Penggunaan Teskur</span>
+          </h1>
+          <p class="doc-lead">
+            <span class="lang-en">
+              Teskur is an open-source, Git-first API &amp; protocol testing tool built as a Node.js CLI
+              with a standalone local Web UI. Everything lives in plain YAML files inside
+              <code>.teskur/</code> so collections, variables, and assertions review cleanly in Git pull requests.
+            </span>
+            <span class="lang-id">
+              Teskur adalah tool open-source berbasis Git untuk menguji API &amp; protokol backend dalam bentuk CLI Node.js
+              dan Web UI lokal standalone. Seluruh koleksi, variabel, dan assertion tersimpan sebagai file YAML rapi
+              di dalam folder <code>.teskur/</code> agar mudah di-review lewat Git pull request.
+            </span>
+          </p>
+          <div class="quick-actions">
+            <a class="btn-primary" href="#quickstart">
+              <span class="lang-en">5-Minute Quick Start</span>
+              <span class="lang-id">Mulai Cepat 5 Menit</span>
+            </a>
+            <a class="btn-secondary" href="#cli">
+              <span class="lang-en">CLI Command Reference</span>
+              <span class="lang-id">Referensi Perintah CLI</span>
+            </a>
+          </div>
+        </header>
+
+        <!-- Section 1: Overview -->
+        <section id="overview" class="doc-section">
+          <h2>
+            <span class="lang-en">Overview &amp; Design Principles</span>
+            <span class="lang-id">Ringkasan &amp; Prinsip Desain</span>
+            <a class="anchor-link" href="#overview">#</a>
+          </h2>
+          <p>
+            <span class="lang-en">
+              Instead of bundling Chromium in a ~150 MB Electron desktop binary or locking collections behind a cloud account,
+              Teskur runs a lightweight local HTTP server and launches your existing Chromium browser in standalone app-window mode (<code>--app</code>).
+            </span>
+            <span class="lang-id">
+              Alih-alih membundel Chromium ratusan MB seperti aplikasi Electron atau mengunci koleksi ke akun cloud tertentu,
+              Teskur menjalankan server HTTP lokal yang ringan lalu membuka jendela aplikasi standalone (<code>--app</code>) lewat browser Chromium yang sudah terpasang.
+            </span>
+          </p>
+          <div class="spec-grid">
+            <div class="spec-item">
+              <div class="spec-item-title">
+                <span class="lang-en">Plain YAML in Git</span>
+                <span class="lang-id">YAML Biasa di Git</span>
+              </div>
+              <p class="spec-item-desc">
+                <span class="lang-en">Every collection, request, mock example, and shared environment lives under <code>.teskur/</code> as human-readable YAML.</span>
+                <span class="lang-id">Setiap koleksi, request, contoh mock, dan environment tim disimpan di <code>.teskur/</code> dalam YAML yang mudah dibaca.</span>
+              </p>
+            </div>
+            <div class="spec-item">
+              <div class="spec-item-title">
+                <span class="lang-en">Built-in Secret Guard</span>
+                <span class="lang-id">Secret Guard Otomatis</span>
+              </div>
+              <p class="spec-item-desc">
+                <span class="lang-en">Blocks accidental saving of tokens, passwords, and API keys into Git-tracked <code>*.shared.yaml</code> files.</span>
+                <span class="lang-id">Mencegah token, password, dan API key tersimpan tidak sengaja ke file <code>*.shared.yaml</code> yang masuk Git.</span>
+              </p>
+            </div>
+            <div class="spec-item">
+              <div class="spec-item-title">
+                <span class="lang-en">4 Protocols Native</span>
+                <span class="lang-id">4 Protokol Native</span>
+              </div>
+              <p class="spec-item-desc">
+                <span class="lang-en">Test REST HTTP, GraphQL (with schema introspection), WebSocket streams, and Server-Sent Events (SSE) from one workspace.</span>
+                <span class="lang-id">Uji REST HTTP, GraphQL (beserta introspeksi skema), WebSocket stream, dan Server-Sent Events (SSE) dari satu workspace.</span>
+              </p>
+            </div>
+            <div class="spec-item">
+              <div class="spec-item-title">
+                <span class="lang-en">Two-Way Interop</span>
+                <span class="lang-id">Interoperabilitas Dua Arah</span>
+              </div>
+              <p class="spec-item-desc">
+                <span class="lang-en">Import/export Postman v2.1, OpenAPI 3.x, cURL, multi-language code snippets, and lossless <code>.teskur.json</code> bundles.</span>
+                <span class="lang-id">Import/export Postman v2.1, OpenAPI 3.x, cURL, snippet kode multi-bahasa, serta bundle <code>.teskur.json</code> lossless.</span>
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 2: Installation -->
+        <section id="install" class="doc-section">
+          <h2>
+            <span class="lang-en">Installation</span>
+            <span class="lang-id">Instalasi</span>
+            <a class="anchor-link" href="#install">#</a>
+          </h2>
+          <p>
+            <span class="lang-en">Teskur requires <strong>Node.js 20.0.0 or newer</strong>. Install globally so <code>teskur</code> works from any repository, or run ad-hoc via <code>npx</code>.</span>
+            <span class="lang-id">Teskur membutuhkan <strong>Node.js 20.0.0 atau lebih baru</strong>. Pasang secara global agar perintah <code>teskur</code> bisa dipanggil dari folder mana saja, atau jalankan langsung lewat <code>npx</code>.</span>
+          </p>
+          <div class="code-card">
+            <div class="code-head">
+              <span>terminal — global / npx / local source</span>
+              <button type="button" class="copy-btn">Copy</button>
+            </div>
+            <pre><code># 1. Install globally from npm
+npm install -g teskur
+teskur --version
+
+# 2. Or run without global install
+npx teskur ui
+
+# 3. Or link directly from cloned source repository
+git clone https://github.com/nazrione/teskur.git
+cd teskur
+npm install
+npm run build
+npm link</code></pre>
+          </div>
+        </section>
+
+        <!-- Section 3: Quick Start -->
+        <section id="quickstart" class="doc-section">
+          <h2>
+            <span class="lang-en">Quick Start</span>
+            <span class="lang-id">Mulai Cepat</span>
+            <a class="anchor-link" href="#quickstart">#</a>
+          </h2>
+          <p>
+            <span class="lang-en">Run these commands inside any backend or full-stack project directory:</span>
+            <span class="lang-id">Jalankan perintah berikut di dalam folder proyek backend atau full-stack kamu:</span>
+          </p>
+          <div class="code-card">
+            <div class="code-head">
+              <span>quickstart workflow</span>
+              <button type="button" class="copy-btn">Copy</button>
+            </div>
+            <pre><code># Initialize .teskur/ folder with starter collection &amp; local/staging/production envs
+teskur init
+
+# Launch the standalone Material Web UI workbench (http://127.0.0.1:4020)
+teskur ui
+
+# Run all saved endpoints in CI or terminal against staging
+teskur run --all --env staging
+
+# Start local HTTP mock server from saved request examples
+teskur mock --port 4010</code></pre>
+          </div>
+          <div class="callout info">
+            <strong>
+              <span class="lang-en">Standalone Window vs Browser Tab</span>
+              <span class="lang-id">Jendela Standalone vs Tab Browser</span>
+            </strong>
+            <span class="lang-en">By default, <code>teskur ui</code> detects Chrome, Edge, Brave, or Vivaldi and opens Teskur with <code>--app=http://127.0.0.1:4020</code> so it never gets lost among dozens of browser tabs. Pass <code>--tab</code> if you prefer a normal browser tab, or <code>--no-open</code> for headless servers.</span>
+            <span class="lang-id">Secara default, <code>teskur ui</code> mendeteksi Chrome, Edge, Brave, atau Vivaldi dan membuka Teskur dengan <code>--app=http://127.0.0.1:4020</code> agar tampil di jendela terpisah tanpa tenggelam di tab browser. Gunakan <code>--tab</code> jika ingin membuka di tab biasa, atau <code>--no-open</code> di server headless.</span>
+          </div>
+        </section>
+
+        <!-- Section 4: Git-First Storage -->
+        <section id="workspace" class="doc-section">
+          <h2>
+            <span class="lang-en">Git-First Storage (<code>.teskur/</code>)</span>
+            <span class="lang-id">Penyimpanan Git-First (<code>.teskur/</code>)</span>
+            <a class="anchor-link" href="#workspace">#</a>
+          </h2>
+          <p>
+            <span class="lang-en"><code>teskur init</code> scaffolds a <code>.teskur/</code> workspace and writes an internal <code>.teskur/.gitignore</code> so local secrets and run logs never leak into commits.</span>
+            <span class="lang-id"><code>teskur init</code> membuat folder <code>.teskur/</code> beserta <code>.teskur/.gitignore</code> internal supaya secret lokal dan riwayat run tidak ikut ter-commit.</span>
+          </p>
+          <div class="code-card">
+            <div class="code-head">
+              <span>directory layout</span>
+              <button type="button" class="copy-btn">Copy</button>
+            </div>
+            <pre><code>.teskur/
+├── .gitignore                 # Ignores *.local.*, environments/*.local.ya?ml, history/
+├── workspace.yaml             # Workspace name, defaultEnvironment, global auth &amp; on401 hook
+├── collections/
+│   └── core/
+│       ├── collection.yaml    # Collection name, inherited auth, headers, variables, on401
+│       └── health-check.yaml  # Individual request spec, assertions, extract, examples, meta
+├── environments/
+│   ├── local.shared.yaml      # Safe shared config -> commit to Git
+│   ├── local.local.yaml       # Secret overrides -> gitignored
+│   ├── staging.shared.yaml
+│   └── production.shared.yaml
+└── history/                   # JSONL run history used for diff comparison (gitignored)</code></pre>
+          </div>
+          <h3>
+            <span class="lang-en">Anatomy of a Request YAML File</span>
+            <span class="lang-id">Struktur File YAML Request</span>
+          </h3>
+          <div class="code-card">
+            <div class="code-head">
+              <span>.teskur/collections/core/create-user.yaml</span>
+              <button type="button" class="copy-btn">Copy</button>
+            </div>
+            <pre><code>id: create-user
+name: Create User
+collection: core
+protocol: http
+method: POST
+url: "{{BASE_URL}}/api/v1/users"
+headers:
+  - key: Content-Type
+    value: application/json
+    enabled: true
+auth:
+  type: inherit
+body:
+  type: json
+  raw: |
+    {
+      "email": "ada+{{$randomInt}}@example.com",
+      "requestId": "{{$uuid}}"
+    }
+extract:
+  - var: USER_ID
+    from: body
+    path: $.data.id
+assertions:
+  - type: status
+    op: eq
+    expected: 201
+  - type: duration
+    op: lt
+    expectedMs: 1500
+  - type: json
+    path: $.data.id
+    op: exists
+meta:
+  status: ready
+  owners: [backend]
+  tags: [users]
+  notes: Creates a user account and stores USER_ID in runtime scope.
+order: 2</code></pre>
+          </div>
+        </section>
+
+        <!-- Section 5: Web UI Workbench -->
+        <section id="workbench" class="doc-section">
+          <h2>
+            <span class="lang-en">Web UI Workbench &amp; Shortcuts</span>
+            <span class="lang-id">Web UI Workbench &amp; Pintasan Keyboard</span>
+            <a class="anchor-link" href="#workbench">#</a>
+          </h2>
+          <p>
+            <span class="lang-en">The Web UI renders a Material Design 3 workspace synced live with disk via Server-Sent Events (<code>chokidar</code>). Any YAML edit in your code editor reflects immediately in the browser and vice versa.</span>
+            <span class="lang-id">Web UI menggunakan desain Material Design 3 yang tersinkronisasi real-time dengan file YAML lewat SSE (<code>chokidar</code>). Perubahan YAML dari editor kode langsung terbaca di UI, dan perubahan di UI otomatis tersimpan ke YAML saat di-save.</span>
+          </p>
+          <ul>
+            <li>
+              <strong><span class="lang-en">Persistent Request Tabs:</span><span class="lang-id">Tab Request Persisten:</span></strong>
+              <span class="lang-en">Open multiple endpoints simultaneously; open tabs and the active tab persist in <code>localStorage</code>. Middle-click any tab to close it, or use <em>Close others</em>. Unsaved edits show an indicator dot and banner.</span>
+              <span class="lang-id">Buka banyak endpoint sekaligus; daftar tab terbuka tersimpan di <code>localStorage</code>. Klik tengah (middle-click) tab untuk menutup, atau pakai tombol <em>Close others</em>. Perubahan yang belum disimpan ditandai titik &amp; banner <em>Unsaved</em>.</span>
+            </li>
+            <li>
+              <strong><span class="lang-en">Customizable Split Panes:</span><span class="lang-id">Panel Fleksibel (Kanan / Bawah):</span></strong>
+              <span class="lang-en">Drag borders to resize Sidebar and Response panes, collapse either panel, dock the Response pane on the <strong>Right</strong> or <strong>Bottom</strong> (Postman style), or expand the response body in a modal.</span>
+              <span class="lang-id">Geser divider untuk mengubah lebar Sidebar dan Response, sembunyikan panel sesuai fokus, ubah posisi Response ke <strong>Kanan</strong> atau <strong>Bawah</strong> (gaya Postman), atau buka body response di modal penuh.</span>
+            </li>
+            <li>
+              <strong><span class="lang-en">Collection Runner:</span><span class="lang-id">Collection Runner di UI:</span></strong>
+              <span class="lang-en">Click the <strong>Play</strong> icon on any collection in the sidebar to run all its requests sequentially with live progress, PASS/FAIL counts, variable/cookie chaining, and <em>Stop on first failure</em>.</span>
+              <span class="lang-id">Klik ikon <strong>Play</strong> pada koleksi di sidebar untuk menjalankan seluruh request secara berurutan lengkap dengan progress bar, status PASS/FAIL, chaining variabel/cookie, serta opsi <em>Stop on first failure</em>.</span>
+            </li>
+            <li>
+              <strong><span class="lang-en">Cookie Jar Inspector:</span><span class="lang-id">Inspektor Cookie Jar:</span></strong>
+              <span class="lang-en">Click <code>Cookies (N)</code> in the bottom status bar to inspect or clear captured session cookies per environment.</span>
+              <span class="lang-id">Klik <code>Cookies (N)</code> di bar status bawah untuk memeriksa atau menghapus session cookie pada environment aktif.</span>
+            </li>
+          </ul>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th><span class="lang-en">Shortcut</span><span class="lang-id">Pintasan</span></th>
+                  <th><span class="lang-en">Action</span><span class="lang-id">Aksi</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><kbd class="key">Cmd/Ctrl + Enter</kbd></td>
+                  <td><span class="lang-en">Send active request</span><span class="lang-id">Kirim request aktif</span></td>
+                </tr>
+                <tr>
+                  <td><kbd class="key">Cmd/Ctrl + S</kbd></td>
+                  <td><span class="lang-en">Save changes to <code>.teskur/collections/</code> YAML</span><span class="lang-id">Simpan perubahan ke file YAML</span></td>
+                </tr>
+                <tr>
+                  <td><kbd class="key">Cmd/Ctrl + K</kbd></td>
+                  <td><span class="lang-en">Open Command Palette (jump to endpoints, switch env, toggle theme)</span><span class="lang-id">Buka Command Palette (cari endpoint, ganti env, ubah tema)</span></td>
+                </tr>
+                <tr>
+                  <td><kbd class="key">Cmd/Ctrl + B</kbd></td>
+                  <td><span class="lang-en">Show or hide Endpoints Sidebar</span><span class="lang-id">Tampilkan / sembunyikan Sidebar Endpoints</span></td>
+                </tr>
+                <tr>
+                  <td><kbd class="key">Cmd/Ctrl + J</kbd></td>
+                  <td><span class="lang-en">Show or hide Response Panel</span><span class="lang-id">Tampilkan / sembunyikan Panel Response</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Section 6: Multi-Protocol Runner -->
+        <section id="protocols" class="doc-section">
+          <h2>
+            <span class="lang-en">Multi-Protocol Runner</span>
+            <span class="lang-id">Menjalankan Multi-Protokol</span>
+            <a class="anchor-link" href="#protocols">#</a>
+          </h2>
+          <p>
+            <span class="lang-en">Switch protocols directly from the request composer dropdown (<code>http</code>, <code>graphql</code>, <code>websocket</code>, <code>sse</code>):</span>
+            <span class="lang-id">Pilih protokol langsung dari dropdown composer request (<code>http</code>, <code>graphql</code>, <code>websocket</code>, <code>sse</code>):</span>
+          </p>
+
+          <div class="doc-tabs" data-tabs>
+            <div class="doc-tab-list" role="tablist">
+              <button type="button" class="doc-tab-btn" role="tab" aria-selected="true" data-tab="rest">REST HTTP</button>
+              <button type="button" class="doc-tab-btn" role="tab" aria-selected="false" data-tab="graphql">GraphQL</button>
+              <button type="button" class="doc-tab-btn" role="tab" aria-selected="false" data-tab="ws">WebSocket</button>
+              <button type="button" class="doc-tab-btn" role="tab" aria-selected="false" data-tab="sse">SSE</button>
+            </div>
+            <div class="doc-tab-panel" role="tabpanel" data-panel="rest">
+              <p>
+                <span class="lang-en">Supports <code>GET</code>, <code>POST</code>, <code>PUT</code>, <code>PATCH</code>, <code>DELETE</code>, <code>HEAD</code>, and <code>OPTIONS</code> with query params, headers, and 4 body modes: <code>json</code>, <code>raw</code> (custom <code>Content-Type</code>), <code>urlencoded</code>, and <code>formdata</code> (supports file uploads via <code>filePath</code>).</span>
+                <span class="lang-id">Mendukung metode <code>GET</code>, <code>POST</code>, <code>PUT</code>, <code>PATCH</code>, <code>DELETE</code>, <code>HEAD</code>, dan <code>OPTIONS</code> beserta query param, header, serta 4 tipe body: <code>json</code>, <code>raw</code> (<code>Content-Type</code> kustom), <code>urlencoded</code>, dan <code>formdata</code> (upload file via <code>filePath</code>).</span>
+              </p>
+            </div>
+            <div class="doc-tab-panel" role="tabpanel" data-panel="graphql" hidden>
+              <p>
+                <span class="lang-en">Includes query, JSON variables, optional <code>operationName</code>, and one-click <strong>Schema Introspection</strong> (<code>POST /api/graphql/introspect</code>) directly in the Body tab.</span>
+                <span class="lang-id">Menyediakan editor query, JSON variables, <code>operationName</code> opsional, dan tombol <strong>Introspect Schema</strong> langsung di tab Query &amp; Variables.</span>
+              </p>
+              <div class="code-card">
+                <div class="code-head"><span>graphql request YAML</span><button type="button" class="copy-btn">Copy</button></div>
+                <pre><code>protocol: graphql
+method: POST
+url: "{{BASE_URL}}/graphql"
+graphql:
+  query: |
+    query GetUser($id: ID!) {
+      user(id: $id) { id name email }
+    }
+  variables: '{"id": "{{USER_ID}}"}'</code></pre>
+              </div>
+            </div>
+            <div class="doc-tab-panel" role="tabpanel" data-panel="ws" hidden>
+              <p>
+                <span class="lang-en">In the Web UI, <strong>Connect</strong> opens a live bidirectional proxy (<code>/ws-proxy</code>) with an interactive message composer and timestamped log. In CLI <code>teskur run</code>, Teskur connects, sends <code>websocket.initialMessage</code>, and captures messages until close or timeout.</span>
+                <span class="lang-id">Di Web UI, klik <strong>Connect</strong> untuk membuka koneksi live dua arah (<code>/ws-proxy</code>) dengan input pesan interaktif. Di CLI <code>teskur run</code>, Teskur terhubung, mengirim <code>websocket.initialMessage</code>, dan menangkap pesan hingga selesai/timeout.</span>
+              </p>
+            </div>
+            <div class="doc-tab-panel" role="tabpanel" data-panel="sse" hidden>
+              <p>
+                <span class="lang-en">Subscribes to <code>text/event-stream</code> endpoints via <code>/api/sse-proxy</code> in the UI, or captures streamed events during <code>teskur run</code> and evaluates body/status/duration assertions on the captured stream.</span>
+                <span class="lang-id">Berlangganan stream <code>text/event-stream</code> melalui <code>/api/sse-proxy</code> di UI, atau menangkap chunk event saat <code>teskur run</code> lalu menjalankan assertion pada stream yang diterima.</span>
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 7: Environments, Cookies & Chaining -->
+        <section id="environments" class="doc-section">
+          <h2>
+            <span class="lang-en">Environments, Secret Guard, Cookies &amp; Chaining</span>
+            <span class="lang-id">Environment, Secret Guard, Cookie Jar &amp; Chaining</span>
+            <a class="anchor-link" href="#environments">#</a>
+          </h2>
+          <h3>
+            <span class="lang-en">1. Shared vs Local Files &amp; Secret Guard</span>
+            <span class="lang-id">1. File Shared vs Local &amp; Secret Guard</span>
+          </h3>
+          <p>
+            <span class="lang-en">Each environment splits into <code>&lt;env&gt;.shared.yaml</code> (safe non-secret defaults committed to Git) and <code>&lt;env&gt;.local.yaml</code> (gitignored secrets). Variable merge precedence during execution is:</span>
+            <span class="lang-id">Setiap environment terbagi menjadi <code>&lt;env&gt;.shared.yaml</code> (konfigurasi aman untuk Git) dan <code>&lt;env&gt;.local.yaml</code> (secret lokal yang di-gitignore). Urutan prioritas penggabungan variabel saat request dijalankan:</span>
+          </p>
+          <p><code>env.shared</code> &rarr; <code>env.local</code> &rarr; <code>collection.variables</code> &rarr; <code>runtimeVars</code> (extracted / CLI <code>--var</code>) &rarr; <code>request.preRequest.setVars</code></p>
+          <div class="callout warn">
+            <strong>
+              <span class="lang-en">What Secret Guard Blocks in Shared Files</span>
+              <span class="lang-id">Yang Diblokir Secret Guard di File Shared</span>
+            </strong>
+            <span class="lang-en">Writing non-empty non-<code>{{VAR}}</code> values for sensitive key names (<code>secret</code>, <code>password</code>, <code>token</code>, <code>jwt</code>, <code>session</code>, <code>cookie</code>, <code>api_key</code>, <code>private_key</code>, <code>credential</code>) or known secret formats (<code>sk_live_...</code>, <code>ghp_...</code>, <code>xoxb-...</code>, JWTs <code>eyJ...</code>, <code>Bearer ...</code>, PEM private keys) into <code>*.shared.yaml</code> fails with a validation error (HTTP <code>422</code>). Put them in <code>*.local.yaml</code> instead.</span>
+            <span class="lang-id">Menyimpan nilai langsung (selain placeholder <code>{{VAR}}</code>) untuk nama key sensitif (<code>secret</code>, <code>password</code>, <code>token</code>, <code>jwt</code>, <code>session</code>, <code>cookie</code>, <code>api_key</code>, <code>private_key</code>, <code>credential</code>) maupun pola token asli (<code>sk_live_...</code>, <code>ghp_...</code>, JWT <code>eyJ...</code>, <code>Bearer ...</code>, PEM private key) ke <code>*.shared.yaml</code> akan ditolak (HTTP <code>422</code>). Simpan nilai tersebut di <code>*.local.yaml</code>.</span>
+          </div>
+
+          <h3>
+            <span class="lang-en">2. Built-in Dynamic Variables</span>
+            <span class="lang-id">2. Variabel Dinamis Bawaan</span>
+          </h3>
+          <ul>
+            <li><code>{{$timestamp}}</code> — Unix epoch seconds</li>
+            <li><code>{{$isoTimestamp}}</code> — ISO-8601 UTC timestamp</li>
+            <li><code>{{$uuid}}</code> / <code>{{$guid}}</code> — Random UUID v4</li>
+            <li><code>{{$randomInt}}</code> — Random integer <code>0..9999</code></li>
+          </ul>
+
+          <h3>
+            <span class="lang-en">3. Response Extraction &amp; Variable Chaining</span>
+            <span class="lang-id">3. Ekstraksi Response &amp; Chaining Variabel</span>
+          </h3>
+          <p>
+            <span class="lang-en">Define <code>extract</code> rules to pull values from response JSON (<code>from: body</code> via JSONPath), headers (<code>from: header</code>), or status code (<code>from: status</code>). Set <code>persistToLocal: true</code> to also persist the extracted value into <code>&lt;env&gt;.local.yaml</code>.</span>
+            <span class="lang-id">Gunakan aturan <code>extract</code> untuk mengambil nilai dari JSON response (<code>from: body</code> memakai JSONPath), header (<code>from: header</code>), atau status HTTP (<code>from: status</code>). Tambahkan <code>persistToLocal: true</code> bila ingin nilai tersebut ikut disimpan ke <code>&lt;env&gt;.local.yaml</code>.</span>
+          </p>
+
+          <h3>
+            <span class="lang-en">4. Automatic Cookie Jar</span>
+            <span class="lang-id">4. Cookie Jar Otomatis</span>
+          </h3>
+          <p>
+            <span class="lang-en">Both <code>teskur run</code> and the Web UI server automatically capture <code>Set-Cookie</code> headers (honoring <code>Domain</code>, <code>Path</code>, <code>Secure</code>, <code>Expires</code>, and <code>Max-Age=0</code> deletion) per environment and attach matching cookies to subsequent requests without overwriting explicit manual <code>Cookie</code> headers.</span>
+            <span class="lang-id">Baik <code>teskur run</code> maupun UI Server otomatis menangkap header <code>Set-Cookie</code> (mematuhi aturan <code>Domain</code>, <code>Path</code>, <code>Secure</code>, <code>Expires</code>, dan hapus via <code>Max-Age=0</code>) per environment serta mengirimkannya kembali ke request berikutnya tanpa menimpa header <code>Cookie</code> manual.</span>
+          </p>
+        </section>
+
+        <!-- Section 8: Inherited Auth & 401 Refresh -->
+        <section id="auth" class="doc-section">
+          <h2>
+            <span class="lang-en">Inherited Auth &amp; Automatic 401 Refresh</span>
+            <span class="lang-id">Auth Turunan &amp; Auto Refresh 401</span>
+            <a class="anchor-link" href="#auth">#</a>
+          </h2>
+          <p>
+            <span class="lang-en">When a request sets <code>auth: { type: inherit }</code> (or omits <code>auth</code>), Teskur resolves authentication in order: <strong>Request &rarr; Collection &rarr; Workspace</strong>. Supported auth types:</span>
+            <span class="lang-id">Saat request memakai <code>auth: { type: inherit }</code> (atau tidak mendefinisikan <code>auth</code>), Teskur mencari konfigurasi auth secara berurutan: <strong>Request &rarr; Collection &rarr; Workspace</strong>. Tipe auth yang didukung:</span>
+          </p>
+          <ul>
+            <li><code>bearer</code> — injects <code>Authorization: Bearer &lt;token&gt;</code></li>
+            <li><code>basic</code> — base64-encodes <code>username:password</code></li>
+            <li><code>apikey</code> — injects into header or query string (<code>in: header | query</code>)</li>
+            <li><code>oauth2</code> — automatically fetches tokens via <code>client_credentials</code>, <code>password</code>, or <code>refresh_token</code> and stores in <code>accessTokenVar</code> (default <code>ACCESS_TOKEN</code>)</li>
+          </ul>
+          <p>
+            <span class="lang-en">Configure an <code>on401</code> hook on a collection (<code>collection.yaml</code>) or workspace (<code>workspace.yaml</code>) to automatically run a refresh request ID or re-fetch OAuth 2.0 on HTTP <code>401</code> and retry once:</span>
+            <span class="lang-id">Tambahkan konfigurasi <code>on401</code> di <code>collection.yaml</code> atau <code>workspace.yaml</code> agar Teskur otomatis menjalankan request refresh token atau OAuth 2.0 saat menerima status <code>401</code> lalu mengulang request satu kali:</span>
+          </p>
+          <div class="code-card">
+            <div class="code-head"><span>.teskur/collections/core/collection.yaml</span><button type="button" class="copy-btn">Copy</button></div>
+            <pre><code>id: core
+name: Core API
+auth:
+  type: bearer
+  token: "{{ACCESS_TOKEN}}"
+on401:
+  enabled: true
+  refreshRequestId: auth-refresh
+  retryOn401: true</code></pre>
+          </div>
+        </section>
+
+        <!-- Section 9: Assertions -->
+        <section id="assertions" class="doc-section">
+          <h2>
+            <span class="lang-en">Assertions &amp; Automated Testing</span>
+            <span class="lang-id">Assertion &amp; Pengujian Otomatis</span>
+            <a class="anchor-link" href="#assertions">#</a>
+          </h2>
+          <p>
+            <span class="lang-en">Assertions run after variable extraction, so <code>var</code> checks can verify extracted values immediately. All 6 assertion types:</span>
+            <span class="lang-id">Assertion dievaluasi setelah ekstraksi variabel selesai, sehingga assertion <code>var</code> bisa langsung memeriksa hasil ekstraksi. Berikut seluruh 6 tipe assertion yang tersedia:</span>
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th><span class="lang-en">Type</span><span class="lang-id">Tipe</span></th>
+                  <th><span class="lang-en">Operators</span><span class="lang-id">Operator</span></th>
+                  <th><span class="lang-en">Example Fields</span><span class="lang-id">Contoh Field</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>status</code></td>
+                  <td><code>eq</code>, <code>neq</code>, <code>lt</code>, <code>lte</code>, <code>gt</code>, <code>gte</code>, <code>in</code></td>
+                  <td><code>expected: 200</code> <span class="lang-en">or</span><span class="lang-id">atau</span> <code>[200, 201]</code></td>
+                </tr>
+                <tr>
+                  <td><code>duration</code></td>
+                  <td><code>lt</code>, <code>lte</code></td>
+                  <td><code>expectedMs: 1500</code></td>
+                </tr>
+                <tr>
+                  <td><code>json</code></td>
+                  <td><code>eq</code>, <code>neq</code>, <code>exists</code>, <code>contains</code>, <code>type</code>, <code>length</code></td>
+                  <td><code>path: $.data.items</code>, <code>expected: 5</code></td>
+                </tr>
+                <tr>
+                  <td><code>header</code></td>
+                  <td><code>exists</code>, <code>eq</code>, <code>contains</code></td>
+                  <td><code>name: content-type</code>, <code>expected: application/json</code></td>
+                </tr>
+                <tr>
+                  <td><code>body</code></td>
+                  <td><code>contains</code>, <code>matches</code> (regex)</td>
+                  <td><code>expected: "ok"</code></td>
+                </tr>
+                <tr>
+                  <td><code>var</code></td>
+                  <td><code>exists</code>, <code>eq</code>, <code>neq</code></td>
+                  <td><code>name: ACCESS_TOKEN</code></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Section 10: Interoperability -->
+        <section id="interop" class="doc-section">
+          <h2>
+            <span class="lang-en">Import, Export &amp; Code Snippets</span>
+            <span class="lang-id">Import, Export &amp; Generator Snippet</span>
+            <a class="anchor-link" href="#interop">#</a>
+          </h2>
+          <div class="doc-tabs" data-tabs>
+            <div class="doc-tab-list" role="tablist">
+              <button type="button" class="doc-tab-btn" role="tab" aria-selected="true" data-tab="bundle">Teskur Bundle</button>
+              <button type="button" class="doc-tab-btn" role="tab" aria-selected="false" data-tab="postman">Postman v2.1</button>
+              <button type="button" class="doc-tab-btn" role="tab" aria-selected="false" data-tab="openapi">OpenAPI 3.x</button>
+              <button type="button" class="doc-tab-btn" role="tab" aria-selected="false" data-tab="snippets">cURL &amp; Codegen</button>
+            </div>
+            <div class="doc-tab-panel" role="tabpanel" data-panel="bundle">
+              <p>
+                <span class="lang-en">Lossless native bundle (<code>teskur-bundle</code> v1 in <code>.teskur.json</code> or <code>.teskur.yaml</code>) preserving REST, GraphQL, WebSocket, SSE, <code>on401</code> hooks, <code>extract</code> rules, assertions, saved examples, and shared environments. Excludes <code>.local</code> secrets by default unless <code>--include-secrets</code> is passed.</span>
+                <span class="lang-id">Format bundle native lossless (<code>teskur-bundle</code> v1 dalam <code>.teskur.json</code> / <code>.teskur.yaml</code>) yang menyimpan penuh REST, GraphQL, WebSocket, SSE, hook <code>on401</code>, aturan <code>extract</code>, assertion, example, dan environment shared. Secret <code>.local</code> tidak ikut diekspor kecuali memakai <code>--include-secrets</code>.</span>
+              </p>
+              <div class="code-card">
+                <div class="code-head"><span>cli bundle import / export</span><button type="button" class="copy-btn">Copy</button></div>
+                <pre><code>teskur export --format teskur -o workspace.teskur.json
+teskur import workspace.teskur.json   # format auto-detected (JSON or YAML)</code></pre>
+              </div>
+            </div>
+            <div class="doc-tab-panel" role="tabpanel" data-panel="postman" hidden>
+              <p>
+                <span class="lang-en">Two-way compatibility with Postman Collection v2.1 and Environment files—including inherited auth, saved response examples, and assertion/extraction scripts.</span>
+                <span class="lang-id">Kompatibilitas dua arah dengan Postman Collection v2.1 dan file Environment—termasuk auth turunan, contoh response tersimpan, serta skrip assertion dan ekstraksi.</span>
+              </p>
+              <div class="code-card">
+                <div class="code-head"><span>cli postman</span><button type="button" class="copy-btn">Copy</button></div>
+                <pre><code>teskur export --format postman -o team.postman_collection.json
+teskur export --env staging -o staging.postman_environment.json
+teskur import ./legacy.postman_collection.json</code></pre>
+              </div>
+            </div>
+            <div class="doc-tab-panel" role="tabpanel" data-panel="openapi" hidden>
+              <p>
+                <span class="lang-en">Import OpenAPI 3.x / Swagger specs (YAML or JSON) from CLI or the Web UI Import modal—automatically generating collections, request bodies, and mock response examples.</span>
+                <span class="lang-id">Import spesifikasi OpenAPI 3.x / Swagger (YAML atau JSON) lewat CLI atau modal Import Web UI—otomatis menghasilkan koleksi, payload request, dan contoh response untuk mock.</span>
+              </p>
+              <div class="code-card">
+                <div class="code-head"><span>cli openapi</span><button type="button" class="copy-btn">Copy</button></div>
+                <pre><code>teskur import ./openapi.yaml</code></pre>
+              </div>
+            </div>
+            <div class="doc-tab-panel" role="tabpanel" data-panel="snippets" hidden>
+              <p>
+                <span class="lang-en">Paste cURL directly into the UI or CLI (<code>teskur import "curl ..."</code>), or click <strong>Code</strong> in the Web UI request header to generate ready-to-paste snippets in <strong>cURL</strong>, <strong>JavaScript Fetch</strong>, <strong>Axios</strong>, <strong>Python Requests</strong>, <strong>Go net/http</strong>, and <strong>PHP cURL</strong> (with an option to keep <code>{{VAR}}</code> placeholders or resolve active environment values).</span>
+                <span class="lang-id">Tempel perintah cURL ke UI atau CLI (<code>teskur import "curl ..."</code>), atau klik tombol <strong>Code</strong> di header request Web UI untuk membuat snippet siap pakai dalam <strong>cURL</strong>, <strong>JavaScript Fetch</strong>, <strong>Axios</strong>, <strong>Python Requests</strong>, <strong>Go net/http</strong>, dan <strong>PHP cURL</strong> (bisa pilih tetap memakai <code>{{VAR}}</code> atau me-resolve nilai environment aktif).</span>
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 11: Mock Server & Response Diff -->
+        <section id="mock-diff" class="doc-section">
+          <h2>
+            <span class="lang-en">Local Mock Server &amp; Response Diff</span>
+            <span class="lang-id">Mock Server Lokal &amp; Response Diff</span>
+            <a class="anchor-link" href="#mock-diff">#</a>
+          </h2>
+          <p>
+            <span class="lang-en">Save multiple response examples (<code>200</code>, <code>401</code>, <code>422</code>) on any request, then launch <code>teskur mock</code>. Dynamic segments like <code>{{id}}</code> or <code>{id}</code> automatically match Express-style route params. Select specific scenarios per request using headers or query params:</span>
+            <span class="lang-id">Simpan berbagai contoh response (<code>200</code>, <code>401</code>, <code>422</code>) pada request, lalu jalankan <code>teskur mock</code>. Parameter dinamis seperti <code>{{id}}</code> atau <code>{id}</code> otomatis menjadi route param. Pilih skenario response per panggilan lewat header atau query param:</span>
+          </p>
+          <div class="code-card">
+            <div class="code-head"><span>mock server usage</span><button type="button" class="copy-btn">Copy</button></div>
+            <pre><code># Start mock server on port 4010
+teskur mock --port 4010
+
+# Inspect all active mock routes
+curl http://127.0.0.1:4010/__teskur_mock/routes
+
+# Force a 401 or 422 example response via header or query string
+curl -H "x-mock-status: 401" http://127.0.0.1:4010/api/v1/users/7
+curl "http://127.0.0.1:4010/api/v1/users/7?_mockStatus=422"
+curl "http://127.0.0.1:4010/api/v1/users/7?_mockExample=unauth"</code></pre>
+          </div>
+          <p>
+            <span class="lang-en">Every execution is saved in <code>.teskur/history/</code>. Compare two runs (for instance <code>local</code> vs <code>staging</code>) structurally and line-by-line in the Web UI <strong>History &amp; Diff</strong> tab or via terminal:</span>
+            <span class="lang-id">Setiap eksekusi request terekam di <code>.teskur/history/</code>. Bandingkan dua run (misalnya <code>local</code> vs <code>staging</code>) secara struktural JSON dan baris-per-baris di tab <strong>History &amp; Diff</strong> Web UI atau lewat terminal:</span>
+          </p>
+          <div class="code-card">
+            <div class="code-head"><span>terminal diff</span><button type="button" class="copy-btn">Copy</button></div>
+            <pre><code>teskur diff &lt;leftRunId&gt; &lt;rightRunId&gt;</code></pre>
+          </div>
+        </section>
+
+        <!-- Section 12: Online Pair-Debugging -->
+        <section id="share" class="doc-section">
+          <h2>
+            <span class="lang-en">Online Pair-Debugging (<code>--share</code>)</span>
+            <span class="lang-id">Online Pair-Debugging (<code>--share</code>)</span>
+            <a class="anchor-link" href="#share">#</a>
+          </h2>
+          <p>
+            <span class="lang-en">Expose your local workbench over a zero-config encrypted HTTPS tunnel using <code>teskur ui --share</code> or the <strong>Share Online</strong> button in the toolbar. Supported tunnel providers: <code>auto</code>, <code>cloudflared</code>, <code>localhost-run</code>, and <code>pinggy</code>.</span>
+            <span class="lang-id">Bagikan workbench lokal kamu lewat tunnel HTTPS terenkripsi tanpa setup server tambahan dengan <code>teskur ui --share</code> atau tombol <strong>Share Online</strong> di toolbar. Provider yang didukung: <code>auto</code>, <code>cloudflared</code>, <code>localhost-run</code>, dan <code>pinggy</code>.</span>
+          </p>
+          <ul>
+            <li>
+              <strong><span class="lang-en">Token-Gated Access:</span><span class="lang-id">Akses Bertoken:</span></strong>
+              <span class="lang-en">Visitors authenticate via <code>?share=&lt;token&gt;</code> (exchanged into an <code>HttpOnly</code> cookie) or <code>X-Teskur-Share</code> header.</span>
+              <span class="lang-id">Tamu mengautentikasi sesi lewat link <code>?share=&lt;token&gt;</code> (ditukar menjadi cookie <code>HttpOnly</code>) atau header <code>X-Teskur-Share</code>.</span>
+            </li>
+            <li>
+              <strong><span class="lang-en">Automatic Secret Masking:</span><span class="lang-id">Masking Secret Otomatis:</span></strong>
+              <span class="lang-en">Values from <code>*.local.yaml</code> and captured session cookies are automatically masked when viewed over a remote tunnel.</span>
+              <span class="lang-id">Nilai variabel di <code>*.local.yaml</code> dan nilai session cookie otomatis disamarkan bagi pengunjung remote tunnel.</span>
+            </li>
+            <li>
+              <strong><span class="lang-en">Read-Only by Default:</span><span class="lang-id">Default Read-Only:</span></strong>
+              <span class="lang-en">Remote guests can inspect and execute requests, while workspace file edits remain blocked (<code>403</code>) unless you explicitly enable <code>--collaborative</code>.</span>
+              <span class="lang-id">Tamu remote dapat melihat dan menjalankan request, sedangkan perubahan file koleksi diblokir (<code>403</code>) kecuali kamu mengaktifkan mode <code>--collaborative</code>.</span>
+            </li>
+          </ul>
+        </section>
+
+        <!-- Section 13: Complete CLI Reference -->
+        <section id="cli" class="doc-section">
+          <h2>
+            <span class="lang-en">Complete CLI Reference</span>
+            <span class="lang-id">Referensi CLI Lengkap</span>
+            <a class="anchor-link" href="#cli">#</a>
+          </h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th><span class="lang-en">Command</span><span class="lang-id">Perintah</span></th>
+                  <th><span class="lang-en">Options &amp; Flags</span><span class="lang-id">Opsi &amp; Flag</span></th>
+                  <th><span class="lang-en">Purpose</span><span class="lang-id">Kegunaan</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>teskur init [name]</code></td>
+                  <td><code>-f, --force</code></td>
+                  <td><span class="lang-en">Create <code>.teskur/</code> workspace with starter collection &amp; envs</span><span class="lang-id">Membuat workspace <code>.teskur/</code> beserta koleksi &amp; env awal</span></td>
+                </tr>
+                <tr>
+                  <td><code>teskur run [target]</code></td>
+                  <td><code>-e, --env</code>, <code>-c, --collection</code>, <code>-a, --all</code>, <code>--var k=v</code>, <code>-v, --verbose</code>, <code>--json</code>, <code>--bail</code>, <code>--timeout &lt;ms&gt;</code></td>
+                  <td><span class="lang-en">Execute request, collection, or full workspace with chaining &amp; cookies</span><span class="lang-id">Menjalankan 1 request, koleksi, atau seluruh workspace</span></td>
+                </tr>
+                <tr>
+                  <td><code>teskur ui</code></td>
+                  <td><code>-p, --port &lt;4020&gt;</code>, <code>--host</code>, <code>--share</code>, <code>--tunnel</code>, <code>--collaborative</code>, <code>--share-token</code>, <code>--tab</code>, <code>--no-open</code></td>
+                  <td><span class="lang-en">Launch Web UI in standalone app window (or <code>--tab</code>)</span><span class="lang-id">Membuka Web UI di jendela aplikasi terpisah (atau <code>--tab</code>)</span></td>
+                </tr>
+                <tr>
+                  <td><code>teskur mock</code></td>
+                  <td><code>-p, --port &lt;4010&gt;</code>, <code>--host</code>, <code>-c, --collection</code>, <code>-s, --status</code></td>
+                  <td><span class="lang-en">Serve local HTTP mocks from saved examples</span><span class="lang-id">Menjalankan server mock lokal dari contoh response tersimpan</span></td>
+                </tr>
+                <tr>
+                  <td><code>teskur export</code></td>
+                  <td><code>-f, --format &lt;teskur|postman|curl&gt;</code>, <code>-c, --collection</code>, <code>-e, --env</code>, <code>-r, --request</code>, <code>-o, --output</code>, <code>--include-secrets</code></td>
+                  <td><span class="lang-en">Export workspace, environment, or cURL command</span><span class="lang-id">Ekspor bundle Teskur, Postman v2.1, environment, atau cURL</span></td>
+                </tr>
+                <tr>
+                  <td><code>teskur import &lt;source&gt;</code></td>
+                  <td><code>-f, --format &lt;auto|teskur|postman|postman-env|openapi|curl&gt;</code>, <code>-c, --collection</code></td>
+                  <td><span class="lang-en">Import Teskur bundle, Postman, OpenAPI 3.x, or cURL</span><span class="lang-id">Impor bundle Teskur, Postman, OpenAPI 3.x, atau cURL</span></td>
+                </tr>
+                <tr>
+                  <td><code>teskur diff &lt;left&gt; &lt;right&gt;</code></td>
+                  <td>—</td>
+                  <td><span class="lang-en">Compare two history run IDs in terminal</span><span class="lang-id">Membandingkan 2 ID history run di terminal</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <!-- Right On-This-Page TOC -->
+      <aside class="toc" aria-label="On this page">
+        <div class="toc-title">
+          <span class="lang-en">On This Page</span>
+          <span class="lang-id">Di Halaman Ini</span>
+        </div>
+        <ul id="tocList" class="toc-list"></ul>
+      </aside>
+    </div>
+
+    <!-- Search Modal -->
+    <div id="searchModal" class="modal-backdrop" hidden>
+      <div class="search-dialog" role="dialog" aria-modal="true" aria-label="Search documentation">
+        <div class="search-input-row">
+          <span>⌕</span>
+          <input
+            id="searchInput"
+            type="search"
+            autocomplete="off"
+            placeholder="Search sections, CLI flags, YAML..."
+            data-placeholder-en="Search sections, CLI flags, YAML..."
+            data-placeholder-id="Cari bagian, flag CLI, YAML..."
+          />
+          <kbd class="key">ESC</kbd>
+        </div>
+        <div id="searchResults" class="search-results"></div>
+      </div>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
